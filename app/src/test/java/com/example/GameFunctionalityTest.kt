@@ -89,6 +89,7 @@ class GameFunctionalityTest {
             assertTrue("Car should advance on $map (maxDistance=${sim.maxDistanceMeters}m)", sim.maxDistanceMeters >= 15)
             assertTrue("Roadside shops/props generated on $map", sim.terrain.roadsideProps.isNotEmpty())
             assertTrue("Road coins generated on $map", sim.terrain.coins.isNotEmpty())
+            assertTrue("Every road coin pickup must count as 1 coin on $map", sim.terrain.coins.all { it.value == 1 })
         }
     }
 

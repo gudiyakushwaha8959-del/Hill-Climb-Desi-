@@ -574,8 +574,7 @@
     const coins = [];
     const fuels = [];
     for (let x = 14; x < 3000; x += 4.2) {
-      const val = (Math.floor(x) % 50 < 5) ? 100 : (Math.floor(x) % 20 < 5 ? 25 : 5);
-      coins.push({ x, y: groundHeight(progress.selectedMap, x) + 1.05, val, taken: false });
+      coins.push({ x, y: groundHeight(progress.selectedMap, x) + 1.05, val: 1, taken: false });
     }
     if (progress.selectedMode !== "single_tank") {
       for (let x = 68; x < 3000; x += 72) {

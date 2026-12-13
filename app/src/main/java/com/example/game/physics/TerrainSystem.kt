@@ -234,23 +234,17 @@ class TerrainSystem(
             }
         }
 
-        // Coin arcs placed on hill crests, jumps, and risky climbs
+        // Coin arcs placed on hill crests, jumps, and risky climbs (1 coin pickup = 1 coin)
         while (nextCoinClusterX < endGen) {
             val count = 5 + ((nextCoinClusterX.toInt() / 17) % 3)
             val spacing = 2.0f
-            val baseVal = when {
-                nextCoinClusterX > 550f && (nextCoinClusterX.toInt() % 3 == 0) -> 100
-                nextCoinClusterX > 180f && (nextCoinClusterX.toInt() % 2 == 0) -> 25
-                else -> 5
-            }
             val arcLift = if ((nextCoinClusterX.toInt() / 23) % 2 == 0) 1.45f else 0f
             for (i in 0 until count) {
                 val cx = nextCoinClusterX + i * spacing
                 val t = i.toFloat() / max(1, count - 1)
                 val lift = 0.78f + arcLift * sin(t * PI.toFloat())
                 val cy = getSurfaceHeightOnly(cx) + lift
-                val coinVal = if (i == count / 2 && baseVal == 5 && nextCoinClusterX > 80f) 25 else baseVal
-                coins.add(CoinPickup(cx, cy, coinVal, false))
+                coins.add(CoinPickup(cx, cy, 1, false))
             }
             nextCoinClusterX += 22f + ((nextCoinClusterX.toInt() * 13) % 12)
         }
