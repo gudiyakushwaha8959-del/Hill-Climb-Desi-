@@ -1,0 +1,6 @@
+{
+  "name": "Desi Climb",
+  "description": "Hill Climb Racing: Desi Twist Edition — a 2D physics arcade hill-climbing game featuring Desi vehicles, rural Indian tracks, stunts, upgrades, and comedic voice reactions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

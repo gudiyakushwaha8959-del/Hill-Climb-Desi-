@@ -1,0 +1,1383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<title>Desi Hill Climb — All-in-One HTML5 Edition</title>
+<style>
+  :root{
+    --bg:#16110E;--card:#231B16;--card2:#2E241E;--gold:#FFC300;--marigold:#FFB703;
+    --saffron:#FF7A00;--cream:#FFF8EE;--sand:#D8C4AF;--green:#2ECC40;--red:#E63946;--blue:#3B82F6;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;touch-action:none}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--cream);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  canvas#game{position:fixed;inset:0;width:100%;height:100%;display:block}
+  .hidden{display:none!important}
+  .coin-svg{display:inline-block;vertical-align:middle;flex-shrink:0}
+
+  /* Fullscreen overlays */
+  .screen{position:fixed;inset:0;display:flex;flex-direction:column;z-index:10;pointer-events:none}
+  .screen>*{pointer-events:auto}
+  .modal-bg{position:fixed;inset:0;background:rgba(11,8,6,.82);display:flex;align-items:center;justify-content:center;padding:12px;z-index:30}
+
+  /* Start Screen */
+  #scrStart{align-items:center;justify-content:space-between;padding:16px 20px;background:radial-gradient(circle at 50% 42%,rgba(255,140,30,.18),rgba(16,11,8,.76))}
+  .start-logo{width:min(250px,42vh);height:auto;filter:drop-shadow(0 12px 26px rgba(0,0,0,.65));animation:floatBob 2.8s ease-in-out infinite}
+  @keyframes floatBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+
+  /* HCR2 Tactile 3D Bevel Buttons */
+  .bevel{
+    position:relative;border:2px solid #fff3;border-radius:15px;padding:0 0 5px 0;cursor:pointer;
+    background:#14100d;box-shadow:0 6px 16px rgba(0,0,0,.45);display:inline-flex;align-items:stretch;
+    transition:transform .08s;font-family:inherit;text-align:left;min-height:48px;
+  }
+  .bevel:active{transform:translateY(2px) scale(.97)}
+  .bevel .face{
+    width:100%;border-radius:13px;padding:8px 14px;display:flex;align-items:center;justify-content:center;gap:7px;
+    font-weight:900;color:#fff;position:relative;overflow:hidden;text-shadow:0 1px 2px rgba(0,0,0,.45);
+  }
+  .bevel .face::before{
+    content:"";position:absolute;left:0;right:0;top:0;height:44%;
+    background:linear-gradient(180deg,rgba(255,255,255,.30),rgba(255,255,255,0));pointer-events:none;
+  }
+  .bevel.green{background:#0E5E1B;border-color:#B8FF9E}.bevel.green .face{background:linear-gradient(180deg,#39D953,#1B9E30)}
+  .bevel.orange{background:#873900;border-color:#FFCA7A}.bevel.orange .face{background:linear-gradient(180deg,#FF981A,#D96400)}
+  .bevel.blue{background:#102C7A;border-color:#93C5FD}.bevel.blue .face{background:linear-gradient(180deg,#3B82F6,#1D4ED8)}
+  .bevel.teal{background:#0C3E30;border-color:#FFC300}.bevel.teal .face{background:linear-gradient(180deg,#239E7C,#156952)}
+  .bevel.dark{background:#17110E;border-color:rgba(255,183,3,.8)}.bevel.dark .face{background:linear-gradient(180deg,#493A31,#2B221D)}
+  .bevel .sub{display:block;font-size:9.5px;font-weight:800;opacity:.88;letter-spacing:.4px;text-transform:uppercase}
+  .notif-badge{
+    min-width:20px;height:20px;border-radius:999px;background:#E63946;border:1.5px solid #FFC300;
+    color:#fff;font-size:10.5px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;padding:0 5px;
+  }
+  .upg-dot{width:8px;height:8px;border-radius:50%;background:#39FF14;border:1px solid #fff;display:inline-block}
+
+  /* Lobby Layout (Horizontal HCR2 Style) */
+  #scrLobby{padding:10px 14px;justify-content:space-between}
+  .top-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  .bar-group{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .logo-badge{width:54px;height:54px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 4px 10px rgba(0,0,0,.6))}
+  .logo-badge img{width:100%;height:100%;object-fit:contain;display:block}
+  .pill{
+    display:inline-flex;align-items:center;gap:6px;background:rgba(24,18,14,.9);
+    border:1.8px solid rgba(255,209,102,.78);border-radius:999px;padding:6px 12px;font-weight:900;font-size:13px;min-height:42px;
+  }
+  .pill.gold{border-color:var(--gold);color:var(--gold);font-size:14px}
+  .pill-btn{cursor:pointer;border-radius:14px;padding:6px 11px;min-height:44px;font-size:11px;line-height:1.15;color:var(--cream)}
+  .icon-btn{
+    width:44px;height:44px;border-radius:50%;background:rgba(24,18,14,.9);border:1.8px solid var(--marigold);
+    color:var(--marigold);font-size:18px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;
+  }
+  .icon-btn.off{border-color:#726256;color:#9c8d82}
+
+  .lobby-body{flex:1;display:flex;gap:14px;align-items:flex-end;min-height:0;padding-top:6px}
+  .hero-stage{flex:0.46;height:100%;display:flex;flex-direction:column;justify-content:space-between;position:relative;cursor:pointer}
+  .stage-ribbon{
+    align-self:flex-start;background:rgba(25,18,14,.84);border:1.5px solid rgba(255,209,102,.65);
+    border-radius:13px;padding:6px 11px;max-width:290px;
+  }
+  .stage-ribbon b{display:block;font-size:11px;letter-spacing:.4px}
+  .stage-ribbon span{display:block;font-size:10px;color:var(--gold);font-weight:700}
+  .honk-bubble{
+    position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);background:var(--saffron);color:#1A0D00;
+    border:2px solid var(--gold);border-radius:18px;padding:5px 14px;font-weight:900;font-size:13px;pointer-events:none;
+  }
+  .command-dock{
+    flex:0.54;max-width:480px;display:flex;flex-direction:column;gap:7px;max-height:100%;overflow-y:auto;
+    background:linear-gradient(90deg,rgba(20,12,7,.18),rgba(20,12,7,.76));border-radius:18px;padding:8px;
+  }
+
+  .car-card{
+    background:rgba(27,20,16,.92);border:1.8px solid rgba(140,118,99,.7);border-radius:15px;padding:8px 11px;cursor:pointer;
+  }
+  .car-card.can-upg{border-color:#2ECC40}
+  .stat-mini-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px}
+  .mini-stat{font-size:9px;color:var(--sand);font-weight:800}
+  .mini-stat .bar{height:5px;background:#3A302A;border-radius:3px;overflow:hidden;margin-top:2px}
+  .mini-stat .bar i{display:block;height:100%;border-radius:3px}
+
+  .mode-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .mode-chip{
+    background:rgba(28,20,16,.9);border:1.5px solid rgba(125,107,93,.55);border-radius:12px;
+    padding:6px 4px;min-height:46px;text-align:center;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  }
+  .mode-chip.active{background:rgba(62,38,19,.96);border-color:var(--saffron);border-width:2px}
+  .mode-chip.locked{opacity:.82;background:rgba(22,16,13,.85)}
+  .mode-chip b{font-size:10.5px;color:var(--cream)}
+  .mode-chip small{font-size:9px;color:var(--gold);font-weight:800}
+
+  .stage-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+  .stage-card{
+    background:rgba(28,20,16,.92);border:1.5px solid rgba(125,107,93,.6);border-radius:14px;overflow:hidden;cursor:pointer;
+    display:flex;flex-direction:column;min-height:60px;
+  }
+  .stage-card.active{border:2.4px solid var(--gold);background:rgba(58,36,19,.96);box-shadow:0 0 12px rgba(255,195,0,.35)}
+  .stage-card.locked{opacity:.82;cursor:not-allowed}
+  .stage-banner{height:11px;width:100%}
+  .stage-info{padding:5px 5px 6px;text-align:center;flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px}
+  .stage-info b{font-size:11px;color:var(--cream)}
+  .stage-info span{font-size:9.5px;color:var(--gold);font-weight:800}
+  .mile-bar{width:86%;height:4px;background:#3A302A;border-radius:2px;overflow:hidden}
+  .mile-bar i{display:block;height:100%;background:var(--saffron)}
+
+  .action-row{display:flex;gap:8px;align-items:stretch}
+
+  /* Modals */
+  .modal{
+    width:100%;max-width:640px;max-height:90vh;background:var(--card);border:2.5px solid var(--marigold);
+    border-radius:22px;padding:15px 16px;display:flex;flex-direction:column;gap:10px;overflow-y:auto;box-shadow:0 20px 50px rgba(0,0,0,.75);
+  }
+  .modal-hdr{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #4D3F35;padding-bottom:8px}
+  .modal-hdr h2{color:var(--marigold);font-size:19px;letter-spacing:.6px}
+  .gfx-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+  .gfx-btn{
+    height:46px;border-radius:12px;border:1.5px solid #56473D;background:linear-gradient(180deg,#352B25,#261E19);
+    color:var(--cream);font-weight:900;font-size:13px;cursor:pointer;
+  }
+  .gfx-btn.active{border:2px solid #FFF8E1;color:#16110E}
+  .card-box{background:var(--card2);border:1.2px solid #4D3F35;border-radius:14px;padding:10px 12px}
+  .list-item{
+    display:flex;justify-content:space-between;align-items:center;gap:10px;
+    background:var(--card2);border:1.5px solid #4E4036;border-radius:14px;padding:9px 11px;
+  }
+  .list-item.highlight{border-color:var(--gold);background:#332316}
+  .seg-row{display:flex;gap:3px;margin-top:5px}
+  .seg{flex:1;height:6px;border-radius:3px;background:#4A3E36}.seg.on{background:var(--saffron)}
+
+  /* Gameplay HUD */
+  #hudPlay{position:fixed;inset:0;pointer-events:none;z-index:15}
+  #hudPlay>*{pointer-events:auto}
+  .hud-top{position:fixed;top:10px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+  .hud-top>*{pointer-events:auto}
+  .hud-fuel{background:rgba(22,17,14,.84);border:2px solid #6B5A4E;border-radius:13px;padding:6px 10px;min-width:152px}
+  .fuel-track{height:11px;background:#332924;border-radius:6px;overflow:hidden;margin-top:3px}
+  .fuel-fill{height:100%;background:#2ECC40;width:100%}
+  .hud-mode{margin-top:5px;background:rgba(22,17,14,.82);border:1.5px solid var(--gold);border-radius:10px;padding:4px 9px;font-size:11px;font-weight:900;color:var(--gold);display:inline-block}
+  .hud-banner{position:fixed;top:54px;left:50%;transform:translateX(-50%);background:var(--gold);color:#181008;border:2.5px solid #181008;border-radius:14px;padding:5px 15px;font-weight:900;font-size:13px;z-index:18}
+  .pedals{position:fixed;bottom:12px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
+  .pedal{
+    pointer-events:auto;width:120px;height:80px;border-radius:18px;border:3px solid var(--marigold);
+    background:linear-gradient(180deg,rgba(46,40,37,.9),rgba(24,20,18,.94));color:var(--cream);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;cursor:pointer;
+    box-shadow:0 6px 18px rgba(0,0,0,.55);transition:transform .06s;
+  }
+  .pedal.brake{border-color:#E63946}.pedal.gas{border-color:#2ECC40}
+  .pedal.horn{width:70px;height:70px;border-radius:50%;border-color:var(--marigold);font-size:11px}
+  .pedal.horn.ready{background:linear-gradient(180deg,#006D9C,#003D5B);border-color:#00E5FF;color:#00E5FF;box-shadow:0 0 18px rgba(0,229,255,.55)}
+  .pedal.pressed{transform:scale(.92);filter:brightness(1.22)}
+  .pedal.brake.pressed{background:linear-gradient(180deg,#E63946,#9E1822)}
+  .pedal.gas.pressed{background:linear-gradient(180deg,#2ECC40,#1B8A2A)}
+
+  @media (max-width:740px) and (orientation:portrait){
+    .lobby-body{flex-direction:column;align-items:stretch}
+    .hero-stage{flex:0.38}
+    .command-dock{flex:0.62;max-width:100%}
+  }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<!-- START SCREEN -->
+<div id="scrStart" class="screen">
+  <div style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px">
+    <span class="pill" style="border-color:var(--saffron);color:var(--cream);font-size:11px">ALL-IN-ONE HTML5 EDITION</span>
+    <div style="display:flex;gap:8px">
+      <button id="btnSaveHtml" class="bevel teal" style="min-height:42px"><span class="face" style="font-size:12px;padding:6px 12px">⬇ SAVE HTML</span></button>
+      <button class="icon-btn js-sfx" title="Toggle Sound">🔊</button>
+    </div>
+  </div>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center">
+    <img class="start-logo js-logo" alt="Desi Hill Climb Logo" />
+    <div style="font-size:12.5px;color:var(--sand);font-weight:700;background:rgba(20,14,10,.72);padding:5px 14px;border-radius:999px;border:1px solid rgba(255,183,3,.4)">
+      Steep Desi Hills • 5-Stat Tuning • 12 Tasks &amp; Rewards • 4 Graphics Modes
+    </div>
+  </div>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;max-width:340px">
+    <button id="btnEnterLobby" class="bevel green" style="width:100%"><span class="face" style="font-size:19px;padding:12px 24px">▶ ENTER LOBBY</span></button>
+    <div style="font-size:11px;color:var(--sand)">Touch Pedals or Keyboard: ← Brake • → Gas • Space Horn/Nitro</div>
+  </div>
+</div>
+
+<!-- LOBBY SCREEN (Hill Climb Racing 2 Horizontal Layout) -->
+<div id="scrLobby" class="screen hidden">
+  <div class="top-bar">
+    <div class="bar-group">
+      <div class="logo-badge"><img class="js-logo" alt="Desi Hill Climb" /></div>
+      <div class="pill" id="pillRank">🏆 <div><div id="lblRank" style="font-size:11.5px;line-height:1.1">Rookie Driver</div><div id="lblCareer" style="font-size:10px;color:var(--gold)">0m Career</div></div></div>
+      <div class="pill gold"><span class="js-coin"></span><span id="lblCoins">0</span></div>
+    </div>
+    <div class="bar-group">
+      <button id="btnDaily" class="pill pill-btn" style="border-color:var(--gold)">🎁 <span><b id="lblDailyTitle" style="display:block">DAILY GIFT</b><small id="lblDailySub" style="color:var(--gold)">+250</small></span></button>
+      <button id="btnGfxQuick" class="pill pill-btn" style="border-color:#2ECC40">✨ <span><b style="display:block;font-size:9px;color:var(--sand)">GFX</b><small id="lblGfxQuick" style="color:#2ECC40;font-weight:900">HIGH</small></span></button>
+      <button class="icon-btn js-music" title="Toggle Music">🎵</button>
+      <button class="icon-btn js-sfx" title="Toggle SFX">🔊</button>
+      <button id="btnOpenSettings" class="icon-btn" title="Settings">⚙️</button>
+    </div>
+  </div>
+
+  <div class="lobby-body">
+    <!-- Left Open Car Hero Stage -->
+    <div id="heroStage" class="hero-stage">
+      <div class="stage-ribbon">
+        <b id="lblStageName">GAON BAZAAR &amp; STEEP HILLS</b>
+        <span id="lblStageSub">Endless Desi Drive • Best 0m</span>
+      </div>
+      <div id="honkBubble" class="honk-bubble hidden">PEEP-PEEP!</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button id="btnLobbyHorn" class="bevel dark" style="min-height:48px"><span class="face" style="font-size:12.5px">📢 HORN</span></button>
+        <button id="btnOpenTasks" class="bevel teal" style="min-height:48px"><span class="face" style="font-size:12.5px">📋 TASKS <span id="badgeTasks" class="notif-badge hidden">0</span></span></button>
+      </div>
+    </div>
+
+    <!-- Right Command Dock -->
+    <div class="command-dock">
+      <div id="carStatusCard" class="car-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+          <div style="display:flex;align-items:center;gap:7px">
+            <b style="font-size:12.5px">🚗 Desi Hill Climber Car</b>
+            <span id="lblCarPower" style="background:#472C14;border:1px solid #FFB70388;color:var(--gold);border-radius:7px;padding:2px 6px;font-size:10px;font-weight:900">PWR 10%</span>
+          </div>
+          <span id="lblTuneChip" style="background:#2E241E;color:#fff;border-radius:9px;padding:3px 8px;font-size:10px;font-weight:900">🔧 TUNE</span>
+        </div>
+        <div id="miniStats" class="stat-mini-grid"></div>
+      </div>
+
+      <div id="lobbyModeStrip" class="mode-strip"></div>
+
+      <div>
+        <div style="display:flex;justify-content:space-between;padding:0 3px 4px;font-size:9.5px;font-weight:900">
+          <span style="color:var(--marigold);letter-spacing:1px">SELECT STAGE</span>
+          <span style="color:var(--sand)">UNLOCK WITH COINS</span>
+        </div>
+        <div id="lobbyStageGrid" class="stage-grid"></div>
+      </div>
+
+      <div class="action-row">
+        <button id="btnStartRace" class="bevel green" style="flex:1.38">
+          <span class="face">▶ <span><span style="display:block;font-size:16px">START</span><span id="lblStartSub" class="sub">Village Road</span></span></span>
+        </button>
+        <button id="btnOpenGarage" class="bevel orange" style="flex:0.92">
+          <span class="face" style="font-size:12.5px">🔧 GARAGE <span id="dotGarage" class="upg-dot hidden"></span></span>
+        </button>
+        <button id="btnOpenModes" class="bevel blue" style="flex:0.84">
+          <span class="face" style="font-size:12.5px">🏆 MODES</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- GAMEPLAY HUD -->
+<div id="hudPlay" class="hidden">
+  <div class="hud-top">
+    <div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <div class="hud-fuel">
+          <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:900">
+            <span>⛽ FUEL</span><span id="hudSpeed" style="color:var(--sand)">0 km/h</span>
+          </div>
+          <div class="fuel-track"><div id="hudFuelFill" class="fuel-fill"></div></div>
+        </div>
+        <div class="pill" style="border-radius:12px;padding:6px 10px">
+          <span id="hudDist" style="font-size:16px;color:var(--cream)">0m</span>
+          <span id="hudBest" style="font-size:10.5px;color:var(--gold)">BEST 0m</span>
+        </div>
+      </div>
+      <div id="hudModeBadge" class="hud-mode hidden"></div>
+    </div>
+    <div style="display:flex;gap:7px;align-items:center">
+      <div class="pill gold"><span class="js-coin"></span><span id="hudCoins">0</span></div>
+      <button id="btnHudSettings" class="icon-btn" title="Settings">⚙️</button>
+      <button id="btnHudPause" class="icon-btn" title="Pause">⏸</button>
+    </div>
+  </div>
+  <div id="hudBanner" class="hud-banner hidden"></div>
+  <div class="pedals">
+    <div id="padBrake" class="pedal brake"><div style="font-size:17px">BRAKE</div><div style="font-size:10px;color:var(--sand)">NOSE DOWN</div></div>
+    <div style="display:flex;gap:12px;align-items:flex-end">
+      <div id="padHorn" class="pedal horn"><div id="lblHorn" style="font-weight:900">HORN</div><div id="lblNitroPct" style="font-size:9.5px;color:var(--gold)">0%</div></div>
+      <div id="padGas" class="pedal gas"><div style="font-size:17px">GAS</div><div style="font-size:10px;color:var(--sand)">NOSE UP</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div id="modSettings" class="modal-bg hidden">
+  <div class="modal" style="max-width:580px">
+    <div class="modal-hdr">
+      <h2>⚙️ GAME SETTINGS</h2>
+      <button class="icon-btn js-close-modal" style="width:40px;height:40px">✕</button>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div class="card-box" style="display:flex;justify-content:space-between;align-items:center">
+        <div><b>🎵 Music</b><div style="font-size:11px;color:var(--sand)">Lobby &amp; race beats</div></div>
+        <button id="btnSetMusic" class="bevel dark" style="min-height:40px"><span class="face" style="font-size:12px;padding:6px 12px">ON</span></button>
+      </div>
+      <div class="card-box" style="display:flex;justify-content:space-between;align-items:center">
+        <div><b>🔊 SFX</b><div style="font-size:11px;color:var(--sand)">Engine, horn &amp; coins</div></div>
+        <button id="btnSetSfx" class="bevel dark" style="min-height:40px"><span class="face" style="font-size:12px;padding:6px 12px">ON</span></button>
+      </div>
+    </div>
+    <div class="card-box">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div><b>✨ GRAPHICS QUALITY</b><div id="lblGfxDesc" style="font-size:11px;color:var(--sand)">Enhanced HD — metallic reflections, sunbeams &amp; road details</div></div>
+        <span id="lblGfxTag" style="border:1px solid var(--gold);color:var(--gold);padding:2px 8px;border-radius:8px;font-size:11px;font-weight:900">HIGH</span>
+      </div>
+      <div id="gfxButtons" class="gfx-grid"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+      <div style="font-size:11px;color:var(--sand)">GAS: Drive / Backflip • BRAKE: Power Brake / Frontflip • HORN: Nitro</div>
+      <button class="bevel orange js-close-modal" style="min-width:110px"><span class="face">DONE</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- GARAGE MODAL -->
+<div id="modGarage" class="modal-bg hidden">
+  <div class="modal">
+    <div class="modal-hdr">
+      <h2>🔧 CAR GARAGE &amp; TUNING</h2>
+      <div style="display:flex;gap:8px;align-items:center">
+        <div class="pill gold"><span class="js-coin"></span><span id="lblGarageCoins">0</span></div>
+        <button class="icon-btn js-close-modal" style="width:40px;height:40px">✕</button>
+      </div>
+    </div>
+    <div id="garageList" style="display:flex;flex-direction:column;gap:7px"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="bevel dark js-close-modal"><span class="face">BACK</span></button>
+      <button id="btnGarageDrive" class="bevel green"><span class="face">▶ DRIVE NOW</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- MODES MODAL -->
+<div id="modModes" class="modal-bg hidden">
+  <div class="modal">
+    <div class="modal-hdr">
+      <h2>🏆 GAME MODES</h2>
+      <div style="display:flex;gap:8px;align-items:center">
+        <div class="pill gold"><span class="js-coin"></span><span id="lblModesCoins">0</span></div>
+        <button class="icon-btn js-close-modal" style="width:40px;height:40px">✕</button>
+      </div>
+    </div>
+    <div id="modesList" style="display:flex;flex-direction:column;gap:7px"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="bevel dark js-close-modal"><span class="face">BACK</span></button>
+      <button id="btnModesPlay" class="bevel green"><span class="face">▶ PLAY MODE</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- TASKS & REWARDS MODAL -->
+<div id="modTasks" class="modal-bg hidden">
+  <div class="modal">
+    <div class="modal-hdr">
+      <h2>📋 TASKS &amp; REWARDS</h2>
+      <div style="display:flex;gap:8px;align-items:center">
+        <div class="pill gold"><span class="js-coin"></span><span id="lblTasksCoins">0</span></div>
+        <button class="icon-btn js-close-modal" style="width:40px;height:40px">✕</button>
+      </div>
+    </div>
+    <div id="tasksList" style="display:flex;flex-direction:column;gap:7px"></div>
+  </div>
+</div>
+
+<!-- PAUSE MODAL -->
+<div id="modPause" class="modal-bg hidden">
+  <div class="modal" style="max-width:420px;text-align:center">
+    <h2 style="color:var(--gold)">PAUSED</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <button id="btnResume" class="bevel green"><span class="face">▶ RESUME</span></button>
+      <button id="btnPauseRetry" class="bevel orange"><span class="face">↻ RETRY</span></button>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+      <button id="btnPauseGarage" class="bevel dark"><span class="face" style="font-size:11.5px">🔧 GARAGE</span></button>
+      <button id="btnPauseSet" class="bevel dark"><span class="face" style="font-size:11.5px">⚙️ SETTINGS</span></button>
+      <button id="btnPauseHome" class="bevel dark"><span class="face" style="font-size:11.5px">🏠 LOBBY</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- POST-RUN SUMMARY MODAL -->
+<div id="modSummary" class="modal-bg hidden">
+  <div class="modal" style="max-width:540px">
+    <div class="modal-hdr">
+      <h2 id="sumHeader">RUN COMPLETE</h2>
+      <span id="sumDist" style="font-size:22px;font-weight:900;color:var(--cream)">0 m</span>
+    </div>
+    <div id="sumUnlock" class="card-box hidden" style="background:#17473C;border-color:var(--gold);color:var(--gold);font-weight:900;text-align:center;font-size:12.5px"></div>
+    <div id="sumBreakdown" class="card-box" style="display:flex;flex-direction:column;gap:6px;font-size:13px"></div>
+    <div style="display:grid;grid-template-columns:1.2fr 1fr 0.8fr;gap:8px">
+      <button id="btnSumRetry" class="bevel green"><span class="face">↻ RETRY</span></button>
+      <button id="btnSumGarage" class="bevel orange"><span class="face">🔧 UPGRADE</span></button>
+      <button id="btnSumHome" class="bevel dark"><span class="face">🏠 HOME</span></button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const LOGO_DATA_URI = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAANwAAADcCAMAAAAshD+zAAAABGdBTUEAALGPC/xhBQAAACBjSFJNAAB6JgAAgIQAAPoAAACA6AAAdTAAAOpgAAA6mAAAF3CculE8AAABU1BMVEUAAABJSSRJJCQkJABtbUltSUmSkpKSkm1JSUltbW1tJCRtSSSSbSS2bSS2kkm2kiSSSSTbkkn/tkn/223/20n/tiTbtkn/kiTbkiTbbSS2SQBtJACSSQBJJAD/bSRJAACSJCSSJAC2SSSSbW22kpL/bQAkJCTbbQC2bUnbkm3/km3/kknbbUn/tm3/25L/bUn/SUn/SSTbSST/2yTb223/tpLbtiTbSUnbJEnbJCS2JCT/kgD/tgCSbUnbkgC2tkm2km3btm2Skkn//5L//7aSSUn///+2bQD//9v/27b/JEm2tm0kAABtAADb20m2tpK2SUltSW1JbUlJbSRtkkltbSSStkltSQBtkiT//22SbQDbtpLb27bb25L/29ttkm2SkiSStm1ttm2StiS2tra2tiTb29u220m22yRJkknbtrZJSQD/2wDbSQC2222225L/JCQdD3IXAAAAAXRSTlMAQObYZgAAAAFiS0dEAIgFHUgAAAAHdElNRQfqDA0FGwoDuUf3AAAvw0lEQVR42u2d+1/bVrrukWwHo4stjG1JlpYFJgGnhJvZhYLj4DBNSXa9pz0BB6YkHWayM937TPc++f9/Os/7riVZvpDatCGTfrragO9eXz3vbV0k5ub+aH+0P9of7Y/2R/sUTfvUHfh4Tdczn7oLH69lc79fOO3e7xguN5/XP3UfPh7cwu84nuR/z3DaQv5Td+HjNX0h96m78CuaYVp2QbaibVuW5ZjcErjsZxtQDGuxtFQuUauUklZdXCzaEk/PLXymcLqzWHLdcsnzqXnUXNkqlYrn8Gvyn6dyuklofs0MRltIreYIfpWW+wzjpWkDrV4LoowwDGPZSLWVlUCIICA4mOW9+c9NO8MiNB8Qel4PADfcAl0XBr1Oz2fn731e2UB34Fz1ehgAC3AkXQpvZaWxoquqS8/nVu9/VtnAtF33ASwyIBSSLoW2EqzUGrUgk8+zq63lcwv3P6OYoluQ7cH6imA2I9AXtCCl2kqtthKQs8k4Arh7q+NwOg6IYZrsop8aKNUr03PrLBvUQv+MQOQWxEC2BtCIBZLx67U8IspIvNQNp7n48IsNbo+ajjFZ2UK1WqoW75DNYItEICEvC8zVhQVdaKt6kLJIoQhk9ka4nL8/FFF0o/lwc2lrc3t7Z3e39ejR9vYjZxJddalUqeyV7btCo0BSr0vZCC63sLCQF3o2G6xQS6HNzWWkdHpuOKIIo7mJtrW1vYPWgjp2a3d7nK7wb+VyeQ903h3RBTbFSJ8tUgZ8sOW1vLagAy2ERYrUq3Ue7QBu4V4SUVDTbG7CFB99+eU22k5jEbVMY3fn0ZjjEdvSEuD2/TthM333wQM/DAbhg8piTddR+pNFUhxJtbVsln4hosyriGI4D4G2vbu703q0yXCtRsNutHZ2tp2R76qW9sBW8ipl707gDO/Bgwe1WLaVFZIuB+V0CLgaAE2MvEFjr9PyEHeN4iPQviBHO/jqq51HX0A2fMJhq3XQOjpqNYbtslCulMul8n77ruAcF7KJuBoB3ArbJZxO5O+ZY2iQLke+putrOjVn8YsN0qrVOgTdwcb2Mj0qllv02xiBq1YA53ntx+XqnficYdcbqKq4Ml6JG2LhQp7scmKeltJl9JxudB5+IcnciltvHXzV2t42IGmOufEJ43CVcqXyeG/Je3I3cGGAbiCRNWr0P/8IyOU0PZNbnVT6r8lhOALkF+Rqh4ctr0LNPzg4JLhcfgFjhhwikt4YjigV2fbKXuVOrBJl/oqAg2E0o2QjDQUqZyBrq4NURlqom3lIh4xNBrnTOvSB9rhtY6i+DNPcXs5ntQVtIZeDT+rLRi5nDtTbpwEhW+YdZQKdMFBHwlFGnoBZLcQDbpIhoSODdBZBdtBq+d7+caHoheb8fLeDQLJ9hFyxkM/mQAe45dzTpU4iv13Z29srV31//c5y+BzBjT+6Bri8KrGYDQ+pMYHOaIeHDb8CtMJJ0XLm55/+aatz1NpuAC6by2fxHw6ZY259vWUmn2mTZuu+fXdssLP82viDGZJqNStp8nM6iWw6zaZhPHvIrtbw3eo+0DzPdx7dn9/6+uuny63tlp7N57JwuwWN4b7+5uvO4EMbp+unp3eJRjMiE+DYyxZWWTCdrbTxCFVIw2l+sX1AaFChUFgEWmu50Zif//qb51vO4aMdA95GaAzXMF88T8N9gqZNnMuCXc7l5/PSGgG6fHhw0Gg+ahwcfEWquZ5XLBY9v3F4iHSdWwUF4FoqXDKchkTX/VPKLD9F02+EQ6rDjbk5ZC4DEI1H2wfL+AXV6hghuX7r6PCrnZ2j5SMj293aemoATobLrJbNcy7IdTufdlCrT5wdpzmFtfxqXIscHbYe7RwcHiyzQfqA8xtHh4f/fnCwc4DaJpfrfmsuf3W43dCyFFPyHC4bhqZ/4gE74Nir1CTCnEwQHPpRPWtkllmDIEg8x/dOChgjMdpXhzRIOjjAOBBZPzj66nAHEUVntNx4Fv+IrVAo3ACXzesIcWgLWR7QmI5jWR3L0DAIWNDX1jSkrIMDDiO+Y7OrtYjsyIh6aMEhGP/DWD463DlsHQAOMUXCLS/fDVqzioq8Wp1MpyF6y5iYo8IKEZ+biQdQgq2tkVV+ddjyfb/g+Oxq0PHIANhaBj/IH6kR3I6BsSCVX3cI11xEyVopLf3b4gQ2dCaprTTAGZai0+MFHXQfaNDebzQgGtljEPUywF4DXHTEcHj8sLHDpTNXl5pu3A2cXd2r7C0tlct/Hp2c0VBM6Emiy+cBZ5pNq9PpOE0HJsuhdPnwkNAKTb+xfPjVwdGyABkMVs9TuOkZXx0y8eFXRzvLcN2cnqXSGVn8TsKJV8VIcelPS+XK/vAThKYPxjYaihHdNC2H4KymrpFdzhlSOZ9cDZzLJBrqFo1GD9m8RtIdHh78O34c7RwhzGbluGBsRPeRhPM8YFXBVtn30rJlc4SzoMXS8VgT1SOaBenMHOxSPzoKYHh+iwyyhUSHMLK2lqfoquvz87k8ex0FHEJsAW6Bhzx3BTcHuHLFK+89fuxWBoZJ48o8h8s1jpEN+Fmj4TgG0zlOx9G03IJxdGQY7FMYl7aOjpbhZjgGGkpjTV9dyOczPSGtkuB3MAg3aXbWwOe1hGaapm5+3DUh21tcqnhyWJlIR8Maym0YxOjOo+2Nje1HjmN3v2s+cgiV5o7BsKohxAgyvBbDLTMchIFZ5nVkNDhdb/lQtdbObuvggF9JvwQZufnM/Lg1mEde1/ZowDjwOooGoIP5PIJR7WxvO5rtbj6///12k4Z4JkzTQglmOoKko5mS1uFRQFbJgwY0iim6nsmIBA4fBHWPeE6GDg4OD6TrfFQ8eF1xb4+H+Wmnm2PPeISkFYmjg+1HhlGzVzvfb28/EjjkZJpIdbpDqyKgQ8BAnITDrfUyOq+SwwIpIegZJd3RsmFipJpdXV2dj9u9e6t6p/PsY5qmvb7u75cxFt4fGlCRQR6oUmP5cOdRA+2Aph8bgjpP/oeQIoxlTmaGyFAKyLCx5UwKqUSHjMDSLRu51fvf3bt3D0Dz8wBcWFjIZRcW5nUo91Fji014o/MXunNwcBT0VDMOD75HPIE5BcARJiIn2kK2R+sjkcHJjYblFCXI0hgf/zSS7uBwOQ+Ye98xEYEBS7Z5zew8+9hRhQbCjVE0qZpswkhuRsu4nYFQmfyCLte1cFvn+G+SZiQGS4dba9qaODoS+QXg3Se9sqvZGC7HcGYOL/uodHNzTvqO8ShRLUMSCT3DPMxmGA3Ro4izBruUc7YIi2uUBgktlyW8jolsb3UgsZ4RQP8/YLnX6axmcwtJQzm+oCFgfny4dNO/P5CqZdBfGCDZIGVwwWzLyFO9Nci0lskt0PzxsgHXQvwh2aRF8m8W75me0TVtbY2mc+dXO50sBhk8vUeNPkLLde4Wzjhg2Siq52TAJgVAmCGjhB1+LygSwsUWNJ5GxuAcWY3cB26GBlPDOwyoh6RIk2hrsMp8ztT0pPFIF5ICDu+6w/0dDcrGPXTFBBzFB+q0SUdawEpB13AAjoEZDVkpaetUEgvSS+MDwXSkCN5NL13L5PNanP8oQSC2ZhBpOdfRF9wdnPE9CZehXIWoTqF9cMBhZ+Rm3+PIo4Sk7VBIXjmKJhmNAolZpD1h0iipPeuYPXJVShQZikJrGOgJJA5SzuRP5G+4M7plKoCF4JyL6EAz3xwppDchFaDKcKj4z0m7hKTg1MnqHK8WBkFoy4TwrEPpQCRxdnCMKCeSu8Zwd+Z0OhXACB854sqxv5OVUSUIW3umC4JrkHSwyxxZG+g0Ml/NLIa1MESFbfNb6DF0nsblOsVbtcajTDQj4WTWn9yVl785nAHhdOpYTtpkjn6j84Vmh37lTN7N4HAn1zTkLTQYLkxLt2ygua7r2w7czqTkQC3DyvYyGtXUa3FAyaTtcrQTZ/Qj+9srt3yEY2xKIvZ4xoMJmh3ggVmnoNKgo55HNmaHRIAgOLCFtIevwm5HQYhKtdwaDYP0Hnlpnpioql5LlGO6lM+dneNHH//Oz39zNmmVuU4qbhOeSdmOfM8kUPidQ0uRWQ2ZioplHRSaaddCu2Jj/OTZpsaqs2lyxucQwtnSEFSurWVin9OG4ebOT1i0j8AGs0Q6Ezl2JhmtmQ5ZAQkJNyl26/+xfNTIQTRypKxOGRwVsOYAzoNqRduzHRUp6NWUFOd6dMYBf6gTmCLDbIOAMlQ8vzqZO2fEj9BgdyazBby0dKHoss0CZy6OmBiYUc96DMcuBTjLboSu15nP2hXf0hQbaoBUz6UZMp1yuVGrRLt8lT0/f0XCnf32dBQ16Fs98iHHtuAyHFxk6oKdwelQnyHDE9wCweWRFk3L9muetUpwHjudLmubETgB6Uwjfk4z6b/hDpycAw6A2d8+YGbMZySc6TkrYbgSBKCjqIKyisgIzhSR1AzephGchuIScJ5/6lnZ1bxFTkdNiBE4pjMcOSIUnEYocKVecH4Ck+xfvuqzdr+53+k6OZcoNkLOyA1hOTJmms8oXFLFaXJORqDMZal4pmEbmZfn255r5WCfCs6kRXRzFA50aKbQVTzRUlb56vik//Ly7PKyf3LroFIofGCDHKdmx16phSsCKTkUtkmGmSOCTodzHY0QiEyTygGOfIxc1PWA5vsSTuMQm4YT+nBjqxy84OTVSfYM7bJ/3j+/FVuhWq3uo93ER54uyN9CIWoYpTdCWyZplIf6sw7PI+g00UVmmWfl1li5ouedep6FNK4SHWuTGQqF42ypcJLlKNI/O+tfnmfPbsMGsgrvkat4E5+nQY5+Ya80wqAX+KUKdxXSmRolCMHTCASHkYCC47EsOd0+pPM8F+YpJxmYbuSss2E6c8glZU0C5fog6yOgvJqRr1qqVJb+9Bda/9ibtMYuw5jTCAEn7BIdCi+kmAK4DmdzckCYJQySmOgnuyBJt7/v2T6MUgZLHuviv5voaKioj69Cnl1Cucuzsyxiytls2aAKzUos3F5pHG6zanIisMnZONFBYJfSAezSzMkxgtnRQJNbUKlATbMQT9UDnV37weIgqNYqRzeKJWw8Gh/vIeAu+yTfOaqws5mSgUdg+/u8mWwEbrNUKi3KeAE4FPg+PIhO/fAdaZc6F9IkSkbCoWjMrSXK4ZkqWWaxGDvcaLAcU29SD89INoJjK51JOtsr7dGOnXIVrpE8enX1mtFsk0p5DXCopWq+52LwWXS9UGYDOTtC0RRmidSdXcjqio1SHtGxZRKnpimnmn0getnPcsykLD4j3Pq6p5p99SJhu3qzWV10AsH2pRl26NfChm1Z6KZX8WoKDgM61Wn4XDab1zPxSDTDb5TDJGaTuo153BQNY6g5Kd3JzPGyCbz1J0+eFAtXL9Dooc1NwL3p0CyeVVQFPsN5FhAsLoQBpyFrId2xsaGyH5DRvF+GUhqPj9hyaU6Pp25nhzspcMQ8u1USv3pYaDYLXUZ78WJrC/ZYfQq6jnCKlb2KVK6G9Bbarp3PZlFXIfxpmpyFZGcyeYCdiMZsVGwlo1t+LU8LTtmp1Ii1gAFBnwNJf2a4b7755vmPL5K2tfUlPK0LuKdVijU2dVG3a66PaGk5OShXwdia5uwoSWQysiBO4IROCwU0xYmBmlCDAeR1IWc8p+tTB3VF1VJ8x525fkemvJkH42BLwW1tbb3pCt15urVF66uue6Ez3Knr14Rt2ybgvBhOo+SFYph+x7KhwodmtGBOv2SlLCd/wDylTRaWKMZVirZFoIXs3InaGDb7mAdwz1Nwb66uOoWnS0tLVIwkcLbr+kHDd3E4bctXcLqK7zIXqJlb04jHpfyc6AldTlBPK9tch9n29oqe3dzsdiBcIXtbOLTnpJiie/PmzZdLW0ubcL0KOReZJQp733VDKGcBE4WwZaoZcDXARJxIKihTN5JKkiemBUeX6SNJtSzhvKJnVQuFDvHdvm1tbn45oONGZ248fdhsdrsdHhx7gDs99W2b0jjVihJOTVgJWTAqC6S5c8Mc1FTsk9P3pvNUwe0XPceyClbz18BBo80vEfsVHsN9+eVTakh4VywDBi/ueog60fX9dZ8GrJoKKWRyGRnhB+KZ5uC29uF51n5/cPuv5389P1+FHS2VJVwo+iem1SmUNm+NViIIgoPH8c8vr7gBDrBZqsAgWaV9irCCpOj7IcMhRPCyD030i5R0I6OYD7NdXw9un//tb3//2/l9CgJfgw9DilB0LP3EWaTzmGdHo3cVnC7BcSyJW6fTpXtvXrx4Iw+9d1px12vI4zTJSuWXXAnhID+oCrVxug+wIW9dv03p9te/gS77n89V63YLjkVzo0IAb2NjRrxNVT52Id3WFrOgvaEMbppXL7auYKhXPMOtY+RZQsAUZJoNGU94+lXV+ioS5kbJND4yN53beXL97jp72Zdkf/3r32GU59l/KLZ/zN+/51gFEzEtioTjgW4W44RqRRROwlTe9SbOB0Dqdki1LVJOlsBVr7wEut4F7TfUTBUr2SR1TcRD0DHZtLRwfbTLazS6gZrx7bt312yX53+HZoR2/nJBof3j9er9VQQUs2DvW1TjsnHOwLboiEhcFEubEu7FxDZPhUbOtKreUonqFJRhjlqgY7qMkFbJIW2QHwY2maMshd/9/vXx8U9/5nZ8/O7dq+Offvrp+B0wz88V2tnLl/ck3I/P/3MecAWrY2EMKfHsjY0Z4CyUEMVyuVIiuKc3wL35VuOZymLVo7zuU52S4zVTIZRl6vfxcd+9HhFPk+HE6XSazaZldU6uVYNg7/7rz0k7vkbp+N/nDHf28v+Ci9v9+/dz5ol5YvFVA4AXCW9jasMsbZg9s1SmHku4NzKLbw3DbUE7WvEwiyUeGGF8llNwGelyPe31ix/nfoT2LJ5MEzwFyXO3Tdqk2OStis0mX6DCsq6vwfdf72JK4jt7SfNcicv9OH//vgmHs2x1UQRPQLqp7ZLgLC4g3cWHV+x3b7Yo/scSktdR9vuOVudAx8Nwz5LDb5Ysw3sbMjrgXryWcXZuXq12m4NGE5Pq+huLipHx4ga8n47fQtPL65N//PgjpHv9GvFkXsNhMENfXfQhiKzpna60GER2md5mO52nVzJrS0ZCQzroXHFd1tXNDkqVrKlfUFezWbmglVF0oHz9o0K76uZ0uZ3DMIca7YemZjebUslmTMfSvXtHzvju+Ph4vvvtd/94/vrku/mFrFlwOlpGXPgKzplBuUUhigRnm88o0z3lvK2s88VWx2o2O13GJKfrdOT6Y66T7agVLQqVFC3FwnPJ1u2QH6au1MDVmDmioUOEhYKFAMPuB6LjRMOfcOfk5LvX2Q6OoYY6/eVL4DHdRW9GOCQv13Vy8qi/ecPiKaPsmKCz+F5Xl3sSiKuTwJlUdpF82nfdLG/90UVqCpkGPjFZcoPo6B9tj7Y4gFKAoRbjIaAev+qfX/a5Ae6/zzVxSnBhz5wNrkoe53TiwuQh2OJ4csVd6Ujv+47oJFpOZvAMYozcY5HRpCUKMTQ7LkfiNzS5C5WXQCj3cSNKRXjNDxCbdvby/KWoxXBT54IEzuzIQvLqKeAkGwWVK9p+ADiegZiX8U9tQcnItQ5B0vWkJUqtGA93DMP4EFZClyBKzMvrGA/hBXT4ToLLhBIuWJwerqjgLnJXMpzEVvnmigVEGU33CgUZXmjbGW1nMmXmpjhJ24hEYoyT3UzapZ7wpnic4WY5TorvLYXPt5QDXwqGq80AVyrZCi7IAeohWkwn40qS1CnCULDQzXkEzU42jpQZOcuVMseb5JpgkunbFEItjjMYHQMv9j8y07eXZ5qEO+2JW8HxAAdw3U6TimiZD7iypGe2+F+3O99BUMVraCMNSUdzeExmDOkxiPt4hPwmfnCCWLFmTc4OyIJN1Hb9azJLkPH/b99e3gouElSeeKJDjrZFfB2n0yUVn/KQ9UVsrYUu8jsKMS5Bn55kVVxk0QYsEogRLKtp9fHPurZsgpxgilb8eEyHDI/WbDomaUdh9B2zvb3+dXDK/EDX7T5kEyWxYIxkrB2zq4blT7vAZr4u78lTHNz42A8YIVgfv95eo96iU2KUbiiorJRYdkIny7MCw0m/e5u0a3HBpUb0a+BioR522QGvCPbhw27HKQC4C24MH/l/eJ41IhjoqLf4XSxyXkYoeAv76gOTT/hhSVMBkvEWC7Y1EI5Nk44QcgOHlWtODwncrZVTGQDxUcYWGV9A1lV3usyUtizYXJFj9nUCCBO8pjRMtRRXHXjSNOMTmqRonMOlfPbiYiFuZJJER5U1JYVLjpWU/m4NV5Fw8ZiAphpOsgwE+ySyQldxoTWdtFxcO6nAViwqwmtmozqYfrw7Zry+GZ+NxiUzFV+LFDqs5uKAa1E2epgcV2Z2mcxvC7dP0ZKH4kTHsyhPO/0+qDqFp3A2NksV/zrUeQzKrGRQRkCp4n60Hb9TReNbK8aTMQMSs06LA9H47mKV1aP5UYdLF1m79GVAmRFOSLjAlAHjjczl32ZxsJHPuv0+qWfK0yKscZBrChlW8d0UDS8dwFH8bDJOQTKxcpKyOjBOVZzdEq6YwHH6fhgXKd2+nOW47nRp22TiUUltFPf4OhmVyYx0PdSGX9o3KeZIOogT22K1qmRLiUiRxU4SSz+Gc2Yqv7wEjmJ9tyMj/rdPn56ATgMchfPr4+PYxwaFwyilKSa1/rvYKONHDKcZO1fSCK8JR5RpPMYbpBWUZOIWtSXgPIbTGa7AP7P9bOcEYBSv+tdvEdSvVfggNSh//RNNQxmREFqDvb3xqRQRb9bvs0GK1CORMC3qf8FyOHlIPMClkzlJS6YpAzCtV6hRQTDTqCAqcuGsd5O6uQu6ZAbuEmzv3r6jZHPd1+jQp04LyYi+1PKt6IlgZSWUF0gctKAn3h1fAy0K5MNhQO8XZmHR4g+iJS7JSrDkhvglbbMgUyMNbG3bud14rsdwoRjAscvBh3l4dUwWSHxv5eHHgRfqUo/Uu0jiXWd6oVsaarQ/1q1F4hqiRkHNV4+6fm2F5uhoJis+UJFocgRF/iPVLEu6HhU1FhU20M4RthyJzwQX9OxROJor4QgsawPYIkcKEoeOvx/P1vh+jbcDXDNcrfSXMje5PrNXeYwGOJryrbklfoK2ugB5HXggxied1sIQR6mnq/wAPFQBg5RINRnTmXKaIZhtmsHoWQR3msB1T/pnfUqdEi2ZaOxHZPalUnmJTkVWXXVPA1LhHchrJTz0eKTV2PT80lK5kn64XSNLrclLtrr1sCds6Xc81+sk9QzdJzIHcN7scBtmzyE4W3RigzyTzianNSQZ6p+3fXSSsZQo1ID3IIygnYQrl8fh8CwglkaeadcAd1qSSldwxylwgcLlmSlHdzJ2yrrTMhjOE72Z5i2dnkkTRL6E63ZovuZSVnWpnPVWwZWHFSA+UkH0ySzpek/jcFHoLu2VJ8IRmbrDoURVZJacPBpUa3SSvXAZLpoJzupdVPhtHU4CZ5fMJrUrevvVoiUljOHGLI9tDFZGcJPMUvgT3rMOa47Wy9KQGc6WRaZK33aKjQWUpaUvZppOH1TO5tW3SjaVBIpVOie3XEzD7Y1pQ50Le+xBA3XasnG3A3cp9fBAOILbi+8Jx05SuEwDPN8g2ShsClMN57zpF0I2U8XlCc8gxmxWcX+/Avcq7/8g6UyGezyprcvwoJ5cH8pzvTCGbq9TDlxvqzf0xHppHI41KyRJTvoebglr5gJlbm4DJYpKdH1lkZd0A2yV8l8QEMueLQsTc2Bg7fb6+oNYBSVdDPfz49OIi5GIf5G5xtB0ZrUIanhn2BuGiwgumWWnW/JfYp4qzc2UwwGHLK4SnULjJHANtqU/Le3TRdM8jpd9LQUXIv8GtXZaugFcTRZZcRVWiz2RXkQPBOss3AgcD3J4GYHA5JiH/ym42TMB4GiZR+aC/mU8eCI2t4LIWNlb8lybx5pWWrkV7naY0LVhfglELRqqMZPH20ga/JQQrGkC91jBNWmxSjaiSyZa6HorcSawZoHjXFDhQKT1B3DefmXfq+zvLVX3PceiMVtzDA6itFN2mUD8TzIk4EI5dGNHbdeCNDfgKgkcVSZNq9/nRSAWjMrlhM5QIX2WNMe5IArkG7V+PDvft/bVhfyqlQoOI33dBLheoOBgihKO/dD148auFbhJhEVIiYcH0QgcvpXGwtdyEob/EZWlcriQlcZMC6sEh3Ap7Vn0GY1mtB2Py8B9j84yakpLYbifH7dTcGJdsv38eD1K4Cp7caPKAy86rfwcHwPgQT019BGnBNdmuAxNmkM2jNav6YfN0wy2LMBQjwkZF2YYh8cRhcJl2w0zNBKIx9ywSc9ef7L+gyUjli197vEQXGyXP1OwAFybnv75559jZIaLggePf04nwJpQ4zqixuGg12UuKdt8e/KW17Niz5PREuWYIQedM63xSLggFVGSea2QNs+enjpqeExzbYDbe8ziyFBO/hQ7HcM9bkv2QX3CQTMOPEkKXw+jRNI03KvX/0sz6AM2zgY0VEAuvkWwlKUzvLVOTjeYKoGtn56GalTc5IlWCdd+PALHhUjbF71Tt/34wYN2utU40REd693m/2kswXRQTh0OHATAvfp/3zz/9tXbtxS90nQ0DL+QMW+W5X4VUXrC8+rkdAlYIqCcIL/qKriK7GQKrt1mIIZ7QLfTeHFSQGqju8nzoJNw/HEEB58D2zego5GIXEIYGKdDtuXDtuByM21vUxGF9lIKJ55tGkz+U8DqfvO6yXDr3MNhuAfU2usM96A9xBbDUWQM19VjfCwqlBjFuqvuMtzbV//7zfPjtxKuUK16dkJnZooVDJFnLL7Y6Sg1InzjwJgjbBZPPzVff/PN/Q4rxwcf/QnVFNCp1KPdRskFs+Tn2u0n3hNuXpi+CgfhPXigXkJvABzfe6Dg4HPfMluxWq7uYziUKGfA5dDBmV1O1igmHRhPGDxUlHCDRSar8/o7ZZZsV3Ft2IvEeiwGvIZB6Ul/MLE3NBsmQj+lasDKPeB3n8bR8phkqy5V6QpI++X9UGpnweU83/NnTOEppwPdhXDiFSm1gquW0LodCee1lTjKLC/cWIsLhpO3/eHyawjPjY8APkKsxx8HuH488rdgkKUlvmz6/qn0O1TNdPDt3mwpXMLRwMBlmzZSbBjrV6tVnlzklsC1Y7MUyhLRPUFwCnR9FC4KhKqkozAxzVOCU+8+RRJXS1XExtdUo8GWf8pwVFjezuVUpqN3+zSHODBJq1ze369Wi4rOIDjVMwkXuoOefggudL0LEdc0yVuiodu8VIX8TWzVpaWlahVw66c8IUuJwPe9W7icrJ0v6G/rIBkMZEMJVuZLf+0XZZjRR+BEwsZWOYB7cnFxEaoW8ORXpe2eyppZPBlXjuH6vA7Xt+la8OXS0hKdrVj0Tq3EKn1/pvmTARwlA5+FNwdsNsPB+Pc9XizDeM5TMMgagvaaxWy+SME9aPP1Ch7z3BgicS+swJBd9zQMgmDwolE4Xofr84luUA9Fbblqe6HDKVxZ5YyFZWyXSAagq/tIBoMlT7q2GY1YK/tFWmdJwbU9DwBxPx+4F1SIJP1ONXJGlIUKGUVGO4ELR+B4ncqqeDT299zH8DvPW2d/4FgprfI2cEgGgbLLOEjid4WkK//lL7BMWqFOw1E3BwSnPKkwCe5Bm2rOBCj1ClcMwWV4uNW3CW6PEsHe0uJ+5RSjZMvpKauctfZK7LIn6MRS5HHSTZMr3t4+pPMqfLnEYbjh/tuiNxmOUpgQ7fYQVcKThuvFcAS2T4DlRa/iWbT4IjiD+2yVtzm1gIoUBx9QRx535K4YsktIVq48AR+kuxGufSrk8HMinCuSKDT0jEe7zdcfDMNhQMdnPHs0c4PvtSg7XMMqSbhbWiXZpYOYxiFF8GYDmjMBneth0Eq7bysxXHsyG5fBk8zSFVEwTtd2L3oT4fqeOssFQ8knP/BaTB8+S2cr39IqVbxku/SVdCc8ID/1Tr0KH8wbzLL9JCkfJ8K14VqoS560R94VyOJtBA54P5C/eaenGEuG8iEZTvyL28VKlm6RTxaQJRhLdw3D7FshvsTbh4FIuCcjPffC1Eokl1btJ6qtc+Xs2XISD3iDqOIqsRVcOwV32Q9Pqa2f1qx4F4MthbutVcppIhVSIt640H91aZqXl2ZYW+eDOAQnK98npxdCzYbIvvKfZhht6nlxceo/ke8K43I68uNqVEVLnu1mulDJBuGCigon3u2scm5uE6kuCn2ZDWD6Du1lgOedwcd/+EEeRI1rSxc5zse3XwgZR3rTtmiYlutu2/eImGa15GKn2vgb75u9vDwTlhJuxtmTYemcOBtEGrxY61/2z076/cvkq1Ch9FBVXQTxfKQahk6JFk04DhED40MDqlCAdn053PpJHohuG04kHA4OS+cF4uzy5Ezr98+I7ExNQ+NnJjVH/mGqaALaB96B5/6pdkJdD7Od9SyVB24xIBi0jUUzSeTaWf/yjJjoUh2Xkg4/NPGB/g/3NUpZ4A1c8aP06oin8i/7l6PKKeEat6qZU9K5sXTwujNljH1aQpay4aam9aajEwFtCvB8m2MHUgEND4LBVPrwQgm9QtPO0p6WeFwsXBTcrjqZIF2kJV90xoza6JwB/R2bMKytTCSkvQsl/ttyrg+8aMXFPTpTOXlFwLRDn5gRMVp/SDgvFu5XWKUsMGPpMmdSNjrJCkc1vf1HHm3aqkR9FxPYAn9jc6O+S61erzdgD7i/gZsDuBq92aXnaPPNiuQUvPWFDuQ/WUjEZzWQY4/7NcJRNjBlDeZxZNYGBzYS0KnWGBz6qFba3Niu18fgcAACv7Qp0SReLQo3Nvjm8NuJl5B8Oki+v9JjvzsTyhkzQoNwRRu25NDC1a+BK5Eh2ch1jZB3BslrjgpQ0QSj7ZKR1cNU76i/k+DAtrSxO2j1Wm9lApx8hODcTf5sfBQ5A++yCijZRPRD8N9rpcoL/btlZVlSPmJK25M/Rch7hfCtwt8kQ6vXBnZV2p4I1xONEiRNseElwQQ4evsuvT1wN3fVs4LYekGdlGzUglTUEYFpeYsbs/sdQS16thOYNuU6skGYIC3Uc1ioS7i6FOEX4dDXxN3ke6JfgtuIFe5xOK7JA+3Sl8GOwkClFBHYi7OebbzherQVkgVzHJo49cnbQ9qFQGFBwpW4o2EKrj4RDq9UffVrtVad/oZib9ws08dGkcvvYR+kj6Y/LMm3S1LGFc4j5B6z0HFlQu8TAQ1OYBQlsiviGPQAX7I7EW59FA461KUO1M8Vv07boybB1RPlFBzbJY7xSqJkJN1B5RRKKjj8izOtGnu0X3AF3iW7rsxqFG5jSrhwY3s3JWlAwR793b4ZbiWBa3A6t0vKrG2G245N3OWcSTOXM5yPayMG1N0kFioXkHD1m+CiG+DwwvrQK9lbVjbG4DYSuDCB40wTu+BuytfjpEKvELOcssrzC5xzZ4PbuAluN47x43LeALcd9z7spe7y99opOMIjOm9qOgU3CBeT4dwp4eJ3Dy+FhErOG+Di/pNdxtLHcKU03C5XDdOP6xiuPhEuBpgNrh4HgzScOxUcvSBwEx3xZCThwFSP80s4w0oPw7mpWBjDraThgjE4ezJcjBFOD1dLwYWpe2m4GoYZEo9swnKntEta7R/SJUgiW9T4ZTj/JrjejHAy4fuBP6jc6ik4KtXlZ+BR053SLgkuGIarT4Lbnhaudfj+/fvdUbjdG+Hib5Hf+j9uKjoGaTh4Y9yxqU8s+BCcnYKrj8Htxod+CKNOf2zocLc2how2NOSJ364+ScHV3dSdQRd+AzjaFRSF43DRJLj64eH7wzG4QME1ol+Co0cUXCsFV09+po2H4tPgqAfTFilDygVhw68nYTvyk7AeuLswtvfTwO0eql6P6zkRTvjb/FwNb3yfZOsRuHrDafhJx6beTrqxESRwqHA23DjmJnC7Eo57MAT3fgKc8PmFySsjngScAFcfwNXlG9Q78Wjdj+1Ewe3KCiqOoVOvHUu4pIAb8mb5tQxXH4WLnxuBi2zZRfVEFPoB6CbBHY7ABY0ErhbzEtzuUOM8Z0+b5yRcffgjdt9TR9TX7tpR7Er1lTG4saX9uuxhvQEqEdIUShQ/WE/2Ik6CC9Q7W/WVxgDObQ2z1WarUEbg3qvOjcO9Tx36BC4IaCKrlkz/x3b5vu7btu/W0dUBnN+g67Zi9DkEJ40iiN+JB2sJnLxFySWpvlCSTVtb0upOAnc4aONw7xUcz23Ez/FQBH6aFMqqO+q5lgRQcGz41MIYrp6CixrqEITqMyifqFvct/dslVHPnHrqmZb6CU4JliCm4BoEp76XJiBopio5zLu7/BfWBqMA4aePkRQgtlVpdi2krVAGW4rrPocWupWoqZAaCVy95bPXv+dsZE9boRCcSkMse8OvD+BkWK8N4JJDP4LAQ5xITtuG9WE69HYIjiWhTsPWGIn/xmBioCm9cFRjDSMR+IMAO610Kbg6n5QoO9KaCLfLf+yQLWcCnDAMg08MGaKjDDwZLtYr7jPLyTVamPjDAJOG1OrN0bReRyv9QwVEDCfScCvDvfsAHO+sTNHxZMo4HDr6ftQYOeEklEMG6tNayeAwONPCkXL1X4ILfwmO6iiCM3jhI+As3JJ1PifxQTRu8SdKFcgYU3B4tC5H48ljYSqdxqFn+lNyb4BLBemb4OJKiVuDJoeNmE6u8vjqpE+e3a1xIKJGAJFTjwvnoe7TabBTwE17IpaEk13mjtR2PwT3Pi5fanVafKnV+O9OyNnvwDBMaZgMNLwsFEWRWjbm83iDWsPmTUGxqqyceukEuEBZLZV8tenhvOHDcxNcK9YJclDKHpzMknTfkJe/mrTuM9qiGJZUJUnrtkgt+AWjcPjWhl3n9PGbwakgSnASircr3LDoKAx1ca/hvb89MZE2vRxGcoootZg5CgfvpDFRHKp/Ezg1NxPS6kFwI1QCEV+5zAhSL6WLUn9w0Xj4vjAjhotHNyPOfgu42k3KQa0w+CUo6VBCDK7LRuIlFzgbuqfWkBIvTH+GoJOMF215gl3N9nmSchyOU8G00ZLgdofgZKUilE8M3CR9KxLxpQdkkDBS1y8zPtCSq7oJ+eYBX2DzmoAdn/FPkYcWMuuDYj6O1FNv2hiDCwEm5YqGiAaL9fy9oeNcUFhJdTx18bJ0mwgLOCjVcBJzNz254GGPDu1pcoCsNFUTTLtpY3MDSI00nBjYYcpwBF9HITDp/OfAoT8e6zRsJ5BlyShbGk/FmGAM7cK2kUnog/hSsZ5LI9BNOtajNk+HkqyUYzWdcD+tcJt0qBoqcIw5V3Kem7Dpstv0N1roahGQjfZeMF7K2aZtBi0rOXaDL7LR4AyWLLttbFgjPh5fZCQI5UiQ1+imYlPKKUscg6M/NxA4ju177kbcPJP6Ji8MggxlByk6xwwmXBUxfRU3ky+Df4Fj1WC0EH7FspXi/mzQGq/gpcKxY819st2pl/7JDsRQ7HaS64KY9sbiomIqlTbpI6sbG4vkFiKAQfGuDteGevoEiITNSj8M4UO6xDXtVbMbdEQRSVJSVGkLB12Ync6UiEZFjNIHYgo4d+QKNMIjMWA2tjeEFbcSiUeeF9eKEk8ouHHAITQUJF5FndJqS28bXefeLKnjSev05lDA5hfPsOYPO7DTZwBH1obr+Z4Em7iGuYkXsHgrKbwLKCL/LvMk8RJfE1aC5lM4ijhITvqSTcUoAblYCyx68Yxnz20sxuKRYLwA7X7wKt4l4DmUB0M7pqtwpDFinSbEGAq29n6C1uCT/ck6bjYyBqTToD06n8cjx595o43sK9zc8hflofmlj6BF+BG8SmUf8k0MJ0yGlxYrFY+ulk9oK3H8/0X/Sax0VtWSvtLR8UivaZ2V8GyT92bbsXgVKZ8YdjMyxwjxcX8ITcbIqeMe/VWIW++OUkdnti0eiJtsW06MR3zFC8k3IEOjHefJifGc2fj69b9mA+VsbfYDI/E4iPmepCO8fY4unPxIMyH30ivR1AWZHP8u0W53PMhbgcLG6akLSjFfMeSqWASSLBEtZKnNf300hbdBf8ghoo1Z8fWymK9S/OHCVmTrMRrPjd2tQf5qPI6cw/IxH5GtD0Tjwsb6fNC4MZ4l++4M5HMTa6TthfISdPZnhhbjLaKaIu+jv7gUX85NVlkwR97ty/b46zbzfpomrZO9LyL9PAXXcFZ47gf5YnFjxj9e8q/UOFfS1k1Vx3nJiF6Z4+dmj8ON5VuU7hcJNZD6XZAN8dlyqMICbnzO5jiRj4cqshD//ZCl+TZ+h2QDvt8l2B/tj/ZH+6P90f512/8HetFfZ/GzKBwAAAAldEVYdGRhdGU6Y3JlYXRlADIwMjYtMTItMTNUMDU6MjY6MjMrMDA6MDD6QBkBAAAAJXRFWHRkYXRlOm1vZGlmeQAyMDI2LTEyLTEzVDA1OjI2OjIzKzAwOjAwix2hvQAAAABJRU5ErkJggg==";
+  document.querySelectorAll(".js-logo").forEach(img => { img.src = LOGO_DATA_URI; });
+
+  // Pure metallic golden coin SVG (zero bank emblem)
+  const COIN_SVG = `<svg class="coin-svg" width="17" height="17" viewBox="0 0 24 24"><defs><radialGradient id="cg" cx="35%" cy="32%" r="70%"><stop offset="0%" stop-color="#FFFCE0"/><stop offset="45%" stop-color="#FFD84D"/><stop offset="80%" stop-color="#F5A623"/><stop offset="100%" stop-color="#B86200"/></radialGradient></defs><circle cx="12" cy="12" r="10.8" fill="#A85B00"/><circle cx="12" cy="12" r="9.4" fill="url(#cg)"/><circle cx="12" cy="12" r="7.2" fill="none" stroke="#FFF4B8" stroke-width="1.2" opacity=".75"/><circle cx="9.2" cy="9" r="2.2" fill="#fff" opacity=".82"/><path d="M15.2 7.5v3M13.7 9h3" stroke="#FFFDF0" stroke-width="1.3" stroke-linecap="round"/></svg>`;
+  const coinHtml = (txt) => `<span style="display:inline-flex;align-items:center;gap:4px">${COIN_SVG}<span>${txt}</span></span>`;
+  document.querySelectorAll(".js-coin").forEach(el => { el.innerHTML = COIN_SVG; });
+
+  const GFX_TIERS = [
+    { id: "low", short: "LOW", color: "#90A4AE", desc: "Fast performance — crisp terrain & clean car rendering" },
+    { id: "medium", short: "MED", color: "#42A5F5", desc: "Balanced — dynamic car shadows, headlight beam & soil strata" },
+    { id: "high", short: "HIGH", color: "#2ECC40", desc: "Enhanced HD — metallic reflections, sunbeams & lush road details" },
+    { id: "ultra", short: "ULTRA", color: "#FFC300", desc: "Max fidelity — volumetric glow, drifting particles & cinema lighting" }
+  ];
+  const gfxRank = (id) => Math.max(0, GFX_TIERS.findIndex(g => g.id === id));
+
+  const MAPS = [
+    { id: "gaon_sadak", name: "Gaon Bazaar & Steep Hills", short: "Village", sub: "Village Road", cost: 0, banner: "linear-gradient(90deg,#FF7B25,#FFC15E,#6BB33B)" },
+    { id: "pahadi_ghaat", name: "Pahadi Ghaat & Quarry", short: "Ghaat Pass", sub: "Mountain Pass", cost: 15000, banner: "linear-gradient(90deg,#1F3B57,#4E8098,#2F6658)" },
+    { id: "himalayan_ridge", name: "Himalayan Mountain Ridge", short: "Himalayan", sub: "Extreme Terrain", cost: 30000, banner: "linear-gradient(90deg,#0E1F33,#3E7CB1,#EAF6FF)" }
+  ];
+
+  const MODES = [
+    { id: "endless", name: "Endless Desi Drive", short: "Endless", tag: "Core Climb", desc: "Conquer hills & hit 500m checkpoints (+200 coins).", cost: 0, reward: 200 },
+    { id: "sprint_500m", name: "500m Sprint", short: "500m", tag: "Beat Clock", desc: "Reach 500m in under 40s for +500 bonus coins!", cost: 1200, reward: 500 },
+    { id: "no_flip_750m", name: "No-Flip Challenge", short: "No-Flip", tag: "Steady", desc: "Reach 750m without tilting past 90° for +750 coins!", cost: 2500, reward: 750 },
+    { id: "single_tank", name: "Single Tank Run", short: "1 Tank", tag: "0 Fuel Cans", desc: "Zero fuel pickups on road! Stretch one tank far.", cost: 4000, reward: 0 }
+  ];
+
+  const UPGRADE_COSTS = [500, 1200, 2400, 4200, 6800, 10500, 15000, 21000, 29000];
+  const UPGRADES = [
+    { key: "engine", name: "Turbo Engine", short: "ENG", color: "#FF7A00", desc: "Higher top speed, torque & hill climb power" },
+    { key: "brakes", name: "Power Brakes", short: "BRK", color: "#E63946", desc: "High-bite stopping power, hill-hold & reverse" },
+    { key: "suspension", name: "Coil Suspension", short: "SUSP", color: "#FFB703", desc: "Smooth landings, low-flip control & stability" },
+    { key: "tires", name: "Grip Tires", short: "TIRE", color: "#2ECC40", desc: "Strong traction on mud, rocks & steep slopes" },
+    { key: "fuelTank", name: "Jumbo Fuel Tank", short: "FUEL", color: "#4EA8DE", desc: "Longer tank endurance on steep mountain runs" }
+  ];
+
+  const TASKS = [
+    { id: "village_warmup", title: "Village Warm-Up", desc: "Reach 400m on Village Road", target: 400, suf: "m", reward: 500, val: p => p.best.gaon_sadak },
+    { id: "unlock_pahadi", title: "Pahadi Explorer", desc: "Unlock Pahadi Ghaat for 15,000 coins", target: 15000, suf: "", reward: 2000, val: p => (p.unlockedMaps || []).includes("pahadi_ghaat") ? 15000 : Math.min(p.coins, 14999) },
+    { id: "conquer_pahadi", title: "Himalayan Gatekeeper", desc: "Unlock Himalayan Ridge for 30,000 coins", target: 30000, suf: "", reward: 4000, val: p => (p.unlockedMaps || []).includes("himalayan_ridge") ? 30000 : Math.min(p.coins, 29999) },
+    { id: "himalayan_hero", title: "Himalayan Hero", desc: "Climb 1,000m on Himalayan Ridge", target: 1000, suf: "m", reward: 3500, val: p => p.best.himalayan_ridge },
+    { id: "stunt_rookie", title: "First Perfect Flip", desc: "Land 1 Perfect Flip in mid-air", target: 1, suf: "", reward: 450, val: p => p.totalFlips },
+    { id: "flip_master", title: "Stunt Master", desc: "Land 5 total Perfect Flips", target: 5, suf: "", reward: 1400, val: p => p.totalFlips },
+    { id: "garage_regular", title: "Garage Regular", desc: "Install 3 vehicle upgrades", target: 3, suf: "", reward: 600, val: p => p.totalUpgrades },
+    { id: "pro_tuner", title: "Pro Mechanic", desc: "Reach 40% Car Power", target: 40, suf: "%", reward: 1500, val: p => carPower(p) },
+    { id: "unlock_mode", title: "Challenge Seeker", desc: "Unlock any extra Game Mode", target: 2, suf: " modes", reward: 800, val: p => p.unlockedModes.length },
+    { id: "career_dist", title: "Highway King", desc: "Reach 3,500m combined best distance", target: 3500, suf: "m", reward: 3000, val: p => totalBest(p) },
+    { id: "gold_collector", title: "Gold Collector", desc: "Earn 15,000 total career coins", target: 15000, suf: "", reward: 2500, val: p => Math.max(p.totalCoins, p.coins) },
+    { id: "mode_champ", title: "Mode Champion", desc: "Complete 500m Sprint or No-Flip 750m", target: 1, suf: "", reward: 2000, val: p => p.modeWon ? 1 : 0 }
+  ];
+
+  const SAVE_KEY = "desi_hill_climb_html5_v3";
+  const defaultProgress = () => ({
+    coins: 0, selectedMap: "gaon_sadak", selectedMode: "endless",
+    unlockedMaps: ["gaon_sadak"],
+    unlockedModes: ["endless"],
+    upgrades: { engine: 1, brakes: 1, suspension: 1, tires: 1, fuelTank: 1 },
+    best: { gaon_sadak: 0, pahadi_ghaat: 0, himalayan_ridge: 0 },
+    totalFlips: 0, totalUpgrades: 0, totalCoins: 0, modeWon: false,
+    claimedTasks: [], sound: true, music: true, gfx: "high", lastDailyDay: 0
+  });
+  let progress = defaultProgress();
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      progress = Object.assign(defaultProgress(), parsed);
+      progress.upgrades = Object.assign(defaultProgress().upgrades, parsed.upgrades || {});
+      progress.best = Object.assign(defaultProgress().best, parsed.best || {});
+      if (!Array.isArray(progress.unlockedMaps) || !progress.unlockedMaps.includes("gaon_sadak")) {
+        progress.unlockedMaps = ["gaon_sadak"];
+      }
+    }
+  } catch (e) {}
+  const saveProgress = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(progress)); } catch (e) {} };
+
+  const totalBest = (p) => (p.best.gaon_sadak || 0) + (p.best.pahadi_ghaat || 0) + (p.best.himalayan_ridge || 0);
+  const carPower = (p) => Math.max(5, Math.min(100, Math.round(((p.upgrades.engine + p.upgrades.brakes + p.upgrades.suspension + p.upgrades.tires + p.upgrades.fuelTank) / 50) * 100)));
+  const isMapUnlocked = (mapId) => {
+    if (mapId === "gaon_sadak") return true;
+    return Array.isArray(progress.unlockedMaps) && progress.unlockedMaps.includes(mapId);
+  };
+  const canAffordAnyUpg = () => UPGRADES.some(u => {
+    const lv = progress.upgrades[u.key];
+    return lv < 10 && progress.coins >= UPGRADE_COSTS[lv - 1];
+  });
+  const rankTitle = () => {
+    const t = totalBest(progress);
+    return t >= 6000 ? "Himalayan Legend" : t >= 3500 ? "Hill Champion" : t >= 1800 ? "Ghaat Climber" : t >= 600 ? "Bazaar Racer" : "Rookie Driver";
+  };
+  const todayDay = () => Math.floor(Date.now() / 86400000);
+
+  // Lightweight procedural WebAudio synth (SFX + Desi rhythm)
+  let actx = null;
+  let musicTimer = null;
+  const ensureAudio = () => {
+    if (!actx) { const C = window.AudioContext || window.webkitAudioContext; if (C) actx = new C(); }
+    if (actx && actx.state === "suspended") actx.resume();
+  };
+  const tone = (freq, dur, type = "triangle", vol = 0.09, slideTo = null) => {
+    if (!progress.sound) return;
+    ensureAudio(); if (!actx) return;
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, actx.currentTime);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, actx.currentTime + dur);
+    g.gain.setValueAtTime(vol, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
+    o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + dur);
+  };
+  const playClick = () => tone(560, 0.055, "sine", 0.08, 760);
+  const playCoin = () => { tone(880, 0.07, "sine", 0.09, 1320); setTimeout(() => tone(1320, 0.09, "triangle", 0.07), 50); };
+  const playHorn = () => { tone(440, 0.14, "sawtooth", 0.07); tone(554, 0.14, "sawtooth", 0.06); setTimeout(() => { tone(440, 0.16, "sawtooth", 0.07); tone(554, 0.16, "sawtooth", 0.06); }, 165); };
+  const playUpgrade = () => { tone(420, 0.08, "triangle", 0.09, 640); setTimeout(() => tone(780, 0.14, "triangle", 0.09, 1080), 80); };
+  const playCrash = () => tone(140, 0.35, "sawtooth", 0.13, 38);
+  const syncMusicLoop = () => {
+    if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+    if (!progress.music || appState === "start") return;
+    const notes = [261.6, 293.7, 329.6, 392.0, 440.0, 392.0, 329.6, 293.7];
+    let step = 0;
+    musicTimer = setInterval(() => {
+      if (!progress.music || !actx || actx.state !== "running") return;
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = "triangle"; o.frequency.value = notes[step++ % notes.length] * (appState === "playing" ? 1.12 : 1.0);
+      g.gain.setValueAtTime(0.025, actx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 0.18);
+      o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + 0.19);
+    }, 240);
+  };
+
+  // Terrain & Physics Simulation (Low-flip stability + Low-to-High Upgrade Power + Power Brakes)
+  let appState = "start";
+  let sim = null;
+  let animTime = 0;
+
+  function groundHeight(mapId, x) {
+    if (x < 6) return 0;
+    const d = x - 6;
+    const ramp = Math.min(1, d / 48);
+    if (mapId === "gaon_sadak") {
+      return ramp * (Math.sin(d * 0.115) * 1.45 + Math.sin(d * 0.245) * 0.65 + Math.cos(d * 0.055) * 1.10 + d * 0.032);
+    }
+    if (mapId === "pahadi_ghaat") {
+      return ramp * (Math.sin(d * 0.13) * 1.85 + Math.sin(d * 0.28) * 0.85 + Math.cos(d * 0.062) * 1.35 + d * 0.048);
+    }
+    return ramp * (Math.sin(d * 0.145) * 2.2 + Math.sin(d * 0.31) * 1.0 + Math.cos(d * 0.068) * 1.55 + d * 0.062);
+  }
+  const groundSlope = (mapId, x) => (groundHeight(mapId, x + 0.25) - groundHeight(mapId, x - 0.25)) / 0.5;
+
+  function createSim() {
+    const up = progress.upgrades;
+    const maxFuel = 26 * (1 + 0.115 * (up.fuelTank - 1));
+    const coins = [];
+    const fuels = [];
+    for (let x = 14; x < 3000; x += 4.2) {
+      const val = (Math.floor(x) % 50 < 5) ? 100 : (Math.floor(x) % 20 < 5 ? 25 : 5);
+      coins.push({ x, y: groundHeight(progress.selectedMap, x) + 1.05, val, taken: false });
+    }
+    if (progress.selectedMode !== "single_tank") {
+      for (let x = 68; x < 3000; x += 72) {
+        fuels.push({ x, y: groundHeight(progress.selectedMap, x) + 0.95, taken: false });
+      }
+    }
+    return {
+      map: progress.selectedMap, mode: progress.selectedMode,
+      x: 3.5, y: groundHeight(progress.selectedMap, 3.5) + 1.05,
+      vx: 0, vy: 0, angle: 0, omega: 0, wheelRot: 0,
+      fuel: maxFuel, maxFuel, boost: 0, nitroLeft: 0,
+      gas: false, brake: false,
+      maxDist: 0, runCoins: 0, flips: 0, flipBonus: 0, milestoneBonus: 0, nextMilestone: 500,
+      airTime: 0, flipAccum: 0, elapsed: 0, outFuelTimer: 0,
+      paused: false, ended: false, endReason: "", banner: "", bannerT: 0,
+      camX: 3.5, camY: 1.5, coins, fuels, particles: []
+    };
+  }
+
+  function stepSim(dt) {
+    if (!sim || sim.paused || sim.ended) return;
+    sim.elapsed += dt;
+    if (sim.bannerT > 0) sim.bannerT -= dt;
+
+    const up = progress.upgrades;
+    // Low stock power -> High upgraded power!
+    const torque = 18.5 * (1 + 0.21 * (up.engine - 1));
+    const maxSpeed = 9.6 * (1 + 0.17 * (up.engine - 1));
+    const brakePower = 26.0 * (1 + 0.16 * (up.brakes - 1));
+    const grip = Math.min(0.97, 0.44 + 0.059 * (up.tires - 1));
+    const stabGain = 1 + 0.14 * (up.suspension - 1);
+
+    const rearX = sim.x - Math.cos(sim.angle) * 1.25;
+    const frontX = sim.x + Math.cos(sim.angle) * 1.25;
+    const gyC = groundHeight(sim.map, sim.x);
+    const gyR = groundHeight(sim.map, rearX);
+    const gyF = groundHeight(sim.map, frontX);
+    const targetY = (gyR + gyF) * 0.5 + 0.88;
+    const slopeAngle = Math.atan2(gyF - gyR, 2.5);
+    const onGround = sim.y <= targetY + 0.22;
+
+    if (sim.nitroLeft > 0) sim.nitroLeft = Math.max(0, sim.nitroLeft - dt);
+    const hasFuel = sim.fuel > 0;
+
+    if (onGround) {
+      if (sim.airTime > 0.45 && Math.abs(sim.flipAccum) >= Math.PI * 1.65 && Math.abs(sim.angle - slopeAngle) < 1.15) {
+        sim.flips++; sim.flipBonus += 500; sim.runCoins += 500;
+        sim.banner = "PERFECT FLIP! +500"; sim.bannerT = 2.0; playCoin();
+      }
+      sim.airTime = 0; sim.flipAccum = 0;
+      sim.y = Math.max(sim.y, targetY);
+      if (sim.vy < 0) sim.vy = 0;
+
+      // Gravity along slope
+      const slopeG = -14.2 * Math.sin(slopeAngle);
+      let accel = slopeG;
+      if (sim.gas && hasFuel) {
+        const speedRatio = Math.max(0.15, 1 - Math.max(0, sim.vx) / maxSpeed);
+        accel += torque * (0.48 + 0.52 * grip) * speedRatio;
+        sim.boost = Math.min(1, sim.boost + dt * 0.12);
+      }
+      if (sim.brake) {
+        if (sim.vx > 0.35) accel -= brakePower * (0.62 + 0.38 * grip);
+        else accel -= (brakePower * 0.45) * (hasFuel ? 1 : 0.35);
+      }
+      if (sim.nitroLeft > 0) accel += 16.5;
+
+      sim.vx += accel * dt;
+      sim.vx *= Math.pow(0.92, dt * 60);
+      sim.vx = Math.max(-7.5, Math.min(maxSpeed * (sim.nitroLeft > 0 ? 1.38 : 1.0), sim.vx));
+
+      // Stable low-flip suspension alignment
+      const angleErr = slopeAngle - sim.angle;
+      sim.omega += (angleErr * 28 * stabGain - sim.omega * 9.5 * stabGain) * dt;
+      if (sim.gas && hasFuel) sim.omega += 1.6 * dt;
+      if (sim.brake) sim.omega -= 1.8 * dt;
+
+      // Launch gently off crests when moving fast
+      const nextGroundY = groundHeight(sim.map, sim.x + sim.vx * dt) + 0.88;
+      const slopeVy = (nextGroundY - targetY) / Math.max(dt, 0.008);
+      sim.vy = Math.max(slopeVy, sim.vy);
+    } else {
+      sim.airTime += dt;
+      sim.vy -= 14.5 * dt;
+      if (sim.gas) sim.omega += 5.2 * dt;
+      if (sim.brake) sim.omega -= 5.4 * dt;
+      sim.omega *= Math.pow(0.96, dt * 60);
+      sim.flipAccum += sim.omega * dt;
+    }
+
+    sim.x += sim.vx * dt;
+    sim.y += sim.vy * dt;
+    sim.angle += sim.omega * dt;
+    sim.wheelRot += (sim.vx / 0.52) * dt;
+
+    // Normalize angle softly only when not flipping mid-air
+    if (onGround) {
+      while (sim.angle > Math.PI) sim.angle -= Math.PI * 2;
+      while (sim.angle < -Math.PI) sim.angle += Math.PI * 2;
+    }
+
+    // Head crash check (upside-down hitting ground)
+    const headY = sim.y + Math.cos(sim.angle) * 1.15;
+    if (headY < groundHeight(sim.map, sim.x) + 0.25 && Math.cos(sim.angle) < -0.25) {
+      finishRun("CRASHED"); return;
+    }
+
+    // No-flip mode tilt limit
+    if (sim.mode === "no_flip_750m" && Math.abs(sim.angle) > Math.PI * 0.5) {
+      finishRun("TILT_FAILED"); return;
+    }
+
+    // Fuel consumption
+    const burnRate = (sim.gas ? 1.18 : 0.42);
+    sim.fuel = Math.max(0, sim.fuel - burnRate * dt);
+    if (sim.fuel <= 0) {
+      sim.outFuelTimer += dt;
+      if (sim.outFuelTimer >= 3.0) { finishRun("OUT_OF_FUEL"); return; }
+    } else sim.outFuelTimer = 0;
+
+    // Distance & Milestones
+    const dist = Math.max(0, Math.floor(sim.x - 3.5));
+    if (dist > sim.maxDist) sim.maxDist = dist;
+    if (sim.mode === "endless" && sim.maxDist >= sim.nextMilestone) {
+      sim.milestoneBonus += 200; sim.runCoins += 200;
+      sim.banner = `${sim.nextMilestone}m CHECKPOINT! +200`; sim.bannerT = 2.2;
+      sim.nextMilestone += 500; playCoin();
+    }
+    if (sim.mode === "sprint_500m") {
+      if (sim.maxDist >= 500) { finishRun("CHALLENGE_COMPLETE"); return; }
+      if (sim.elapsed >= 40) { finishRun("TIME_UP"); return; }
+    }
+    if (sim.mode === "no_flip_750m" && sim.maxDist >= 750) {
+      finishRun("CHALLENGE_COMPLETE"); return;
+    }
+
+    // Collect coins & fuel
+    for (const c of sim.coins) {
+      if (c.taken || Math.abs(c.x - sim.x) > 1.7) continue;
+      if (Math.hypot(c.x - sim.x, c.y - sim.y) < 1.55) {
+        c.taken = true; sim.runCoins += c.val; playCoin();
+      }
+    }
+    for (const f of sim.fuels) {
+      if (f.taken || Math.abs(f.x - sim.x) > 1.7) continue;
+      if (Math.hypot(f.x - sim.x, f.y - sim.y) < 1.65) {
+        f.taken = true; sim.fuel = sim.maxFuel; sim.banner = "FUEL FULL!"; sim.bannerT = 1.4; playUpgrade();
+      }
+    }
+
+    // Exhaust / dust particles
+    if (gfxRank(progress.gfx) >= 1 && Math.random() < (sim.gas ? 0.45 : 0.12)) {
+      sim.particles.push({
+        x: sim.x - Math.cos(sim.angle) * 1.7, y: sim.y - Math.sin(sim.angle) * 1.7,
+        vx: -sim.vx * 0.25 - 1.2, vy: 0.9 + Math.random(), life: 0.6, maxLife: 0.6,
+        color: sim.nitroLeft > 0 ? "#00E5FF" : "#C9A57C"
+      });
+    }
+    for (let i = sim.particles.length - 1; i >= 0; i--) {
+      const pt = sim.particles[i];
+      pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt;
+      if (pt.life <= 0) sim.particles.splice(i, 1);
+    }
+
+    sim.camX += (sim.x + 2.5 - sim.camX) * Math.min(1, dt * 6.5);
+    sim.camY += (sim.y + 0.5 - sim.camY) * Math.min(1, dt * 5.0);
+  }
+
+  function finishRun(reason) {
+    if (!sim || sim.ended) return;
+    sim.ended = true; sim.endReason = reason;
+    if (reason === "CRASHED") playCrash(); else playUpgrade();
+
+    const prevUnlocked = MAPS.filter(m => isMapUnlocked(m.id)).map(m => m.id);
+    const challengeBonus = reason === "CHALLENGE_COMPLETE" ? (MODES.find(m => m.id === sim.mode)?.reward || 0) : 0;
+    const distCoins = Math.floor(sim.maxDist * 0.7);
+    const totalEarned = sim.runCoins + distCoins + challengeBonus;
+
+    progress.coins += totalEarned;
+    progress.totalCoins += totalEarned;
+    progress.totalFlips += sim.flips;
+    if (sim.maxDist > (progress.best[sim.map] || 0)) progress.best[sim.map] = sim.maxDist;
+    if (reason === "CHALLENGE_COMPLETE") progress.modeWon = true;
+    saveProgress();
+
+    const newlyUnlocked = MAPS.find(m => isMapUnlocked(m.id) && !prevUnlocked.includes(m.id));
+    const titles = {
+      CHALLENGE_COMPLETE: "CHALLENGE WON!", CRASHED: "DRIVER DOWN!", OUT_OF_FUEL: "OUT OF FUEL!",
+      TILT_FAILED: "TILTED PAST 90°!", TIME_UP: "TIME'S UP!"
+    };
+    document.getElementById("sumHeader").textContent = titles[reason] || "RUN COMPLETE";
+    document.getElementById("sumDist").textContent = `${sim.maxDist} m`;
+    const uBox = document.getElementById("sumUnlock");
+    if (newlyUnlocked) { uBox.textContent = `NEW TRACK UNLOCKED: ${newlyUnlocked.name.toUpperCase()}!`; uBox.classList.remove("hidden"); }
+    else uBox.classList.add("hidden");
+
+    document.getElementById("sumBreakdown").innerHTML = `
+      <div style="display:flex;justify-content:space-between"><span>Road &amp; Distance Coins</span><b style="color:var(--gold)">${coinHtml("+" + (sim.runCoins - sim.flipBonus - sim.milestoneBonus + distCoins))}</b></div>
+      ${sim.flipBonus > 0 ? `<div style="display:flex;justify-content:space-between"><span>Perfect Flips (${sim.flips}×)</span><b style="color:var(--gold)">${coinHtml("+" + sim.flipBonus)}</b></div>` : ""}
+      ${sim.milestoneBonus > 0 ? `<div style="display:flex;justify-content:space-between"><span>500m Checkpoints</span><b style="color:var(--gold)">${coinHtml("+" + sim.milestoneBonus)}</b></div>` : ""}
+      ${challengeBonus > 0 ? `<div style="display:flex;justify-content:space-between"><span>Challenge Bonus</span><b style="color:var(--gold)">${coinHtml("+" + challengeBonus)}</b></div>` : ""}
+      <hr style="border-color:#4D3F35"/>
+      <div style="display:flex;justify-content:space-between;font-size:15px"><b>TOTAL EARNED</b><b style="color:var(--gold)">${coinHtml("+" + totalEarned.toLocaleString())}</b></div>
+    `;
+    document.getElementById("modSummary").classList.remove("hidden");
+  }
+
+  // Enhanced Canvas Renderer (LOW / MED / HIGH / ULTRA)
+  const canvas = document.getElementById("game");
+  const ctx = canvas.getContext("2d");
+
+  function drawSkyAndParallax(w, h, mapId, camX, q) {
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    if (mapId === "gaon_sadak") { grad.addColorStop(0, "#FF7B25"); grad.addColorStop(0.55, "#FFBE5C"); grad.addColorStop(1, "#FFF1C1"); }
+    else if (mapId === "pahadi_ghaat") { grad.addColorStop(0, "#1F3B57"); grad.addColorStop(0.55, "#4E8098"); grad.addColorStop(1, "#BFD9E3"); }
+    else { grad.addColorStop(0, "#0E1F33"); grad.addColorStop(0.42, "#234B72"); grad.addColorStop(0.8, "#8EC5E8"); grad.addColorStop(1, "#E7D3C5"); }
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
+
+    // Sun + volumetric beams (MED+)
+    const sunX = mapId === "himalayan_ridge" ? w * 0.24 : w * 0.76, sunY = h * 0.20;
+    const sg = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, w * 0.24);
+    sg.addColorStop(0, "rgba(255,248,214,.92)"); sg.addColorStop(0.45, "rgba(255,209,102,.32)"); sg.addColorStop(1, "rgba(255,209,102,0)");
+    ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(sunX, sunY, w * 0.24, 0, Math.PI * 2); ctx.fill();
+    if (q >= 1 && mapId === "gaon_sadak") {
+      const rays = q === 3 ? 6 : q === 2 ? 4 : 2;
+      ctx.strokeStyle = `rgba(255,243,176,${q === 3 ? 0.20 : 0.14})`; ctx.lineWidth = q === 3 ? 26 : 18; ctx.lineCap = "round";
+      for (let r = 0; r < rays; r++) {
+        const a = -0.35 + r * (0.85 / rays) + Math.sin(animTime * 0.4 + r) * 0.03;
+        ctx.beginPath(); ctx.moveTo(sunX, sunY); ctx.lineTo(sunX - Math.cos(a) * w * 0.45, sunY + Math.sin(a) * h * 0.45 + h * 0.22); ctx.stroke();
+      }
+    }
+    // Distant hills / peaks
+    ctx.fillStyle = mapId === "gaon_sadak" ? "#689F38" : mapId === "pahadi_ghaat" ? "#355E6F" : "#2D4B63";
+    ctx.beginPath(); ctx.moveTo(0, h);
+    for (let sx = 0; sx <= w + 30; sx += 30) {
+      const v = sx * 0.008 + camX * 0.05;
+      const hy = h * 0.58 - Math.sin(v) * 34 - Math.cos(v * 0.55) * 22;
+      ctx.lineTo(sx, hy);
+    }
+    ctx.lineTo(w, h); ctx.closePath(); ctx.fill();
+
+    // Foreground drifting motes / snowfall (HIGH+)
+    if (q >= 2 || mapId === "himalayan_ridge") {
+      const cnt = mapId === "himalayan_ridge" ? (q === 3 ? 42 : q === 2 ? 28 : 14) : (q === 3 ? 18 : 10);
+      for (let i = 0; i < cnt; i++) {
+        const px = ((i * 113 - camX * 22 - animTime * (mapId === "himalayan_ridge" ? 42 : 16)) % w + w) % w;
+        const py = ((i * 79 + animTime * (mapId === "himalayan_ridge" ? 36 : 8)) % (h * 0.85));
+        ctx.fillStyle = mapId === "himalayan_ridge" ? "rgba(255,255,255,.72)" : "rgba(255,243,176,.35)";
+        ctx.beginPath(); ctx.arc(px, py, 2 + (i % 3), 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  }
+
+  function drawDesiCar(cx, cy, ppm, angle, wheelRot, brakeOn, nitroOn, q) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(-angle);
+
+    // Volumetric headlight beam cone (MED+)
+    if (q >= 1) {
+      const bl = (q === 3 ? 3.3 : 2.5) * ppm;
+      const bg = ctx.createLinearGradient(1.6 * ppm, 0, 1.6 * ppm + bl, 0);
+      bg.addColorStop(0, `rgba(255,243,176,${q === 3 ? 0.34 : q === 2 ? 0.25 : 0.16})`);
+      bg.addColorStop(1, "rgba(255,209,102,0)");
+      ctx.fillStyle = bg;
+      ctx.beginPath();
+      ctx.moveTo(1.62 * ppm, -0.44 * ppm); ctx.lineTo(1.62 * ppm + bl, -0.92 * ppm);
+      ctx.lineTo(1.62 * ppm + bl, 0.25 * ppm); ctx.lineTo(1.62 * ppm, -0.22 * ppm);
+      ctx.closePath(); ctx.fill();
+    }
+
+    // Coil springs
+    [-1.25, 1.25].forEach(ax => {
+      ctx.strokeStyle = "#343A40"; ctx.lineWidth = ppm * 0.08;
+      ctx.beginPath(); ctx.moveTo(ax * ppm, 0.05 * ppm); ctx.lineTo(ax * ppm, 0.44 * ppm); ctx.stroke();
+      ctx.strokeStyle = "#FFD166"; ctx.lineWidth = ppm * 0.05;
+      ctx.beginPath(); ctx.moveTo(ax * ppm, 0.08 * ppm); ctx.lineTo((ax - 0.1) * ppm, 0.20 * ppm);
+      ctx.lineTo((ax + 0.1) * ppm, 0.32 * ppm); ctx.lineTo(ax * ppm, 0.42 * ppm); ctx.stroke();
+    });
+
+    // Roll-bar & windshield
+    ctx.strokeStyle = "#1F2327"; ctx.lineWidth = ppm * 0.10; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.beginPath(); ctx.moveTo(-1.12 * ppm, -0.52 * ppm); ctx.lineTo(-0.82 * ppm, -1.20 * ppm);
+    ctx.lineTo(0.28 * ppm, -1.20 * ppm); ctx.lineTo(0.70 * ppm, -0.58 * ppm); ctx.stroke();
+    ctx.strokeStyle = "rgba(144,224,239,.85)"; ctx.lineWidth = ppm * 0.085;
+    ctx.beginPath(); ctx.moveTo(0.28 * ppm, -1.18 * ppm); ctx.lineTo(0.70 * ppm, -0.58 * ppm); ctx.stroke();
+
+    // Driver head + gamchha headband + shades
+    ctx.fillStyle = "#D9915B"; ctx.beginPath(); ctx.arc(-0.18 * ppm, -0.96 * ppm, 0.23 * ppm, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#E63946"; ctx.fillRect(-0.40 * ppm, -1.10 * ppm, 0.44 * ppm, 0.08 * ppm);
+    ctx.fillStyle = "#111317"; ctx.fillRect(-0.14 * ppm, -1.01 * ppm, 0.21 * ppm, 0.09 * ppm);
+
+    // Metallic red body
+    const bodyG = ctx.createLinearGradient(0, -0.68 * ppm, 0, 0.12 * ppm);
+    bodyG.addColorStop(0, "#FF6666"); bodyG.addColorStop(0.5, "#E62E2D"); bodyG.addColorStop(1, "#931212");
+    ctx.fillStyle = bodyG; ctx.strokeStyle = "#5A0B0B"; ctx.lineWidth = ppm * 0.04;
+    ctx.beginPath();
+    ctx.moveTo(-1.56 * ppm, 0.08 * ppm); ctx.lineTo(-1.56 * ppm, -0.60 * ppm); ctx.lineTo(-0.66 * ppm, -0.60 * ppm);
+    ctx.lineTo(-0.50 * ppm, -0.42 * ppm); ctx.lineTo(0.48 * ppm, -0.42 * ppm); ctx.lineTo(0.66 * ppm, -0.62 * ppm);
+    ctx.lineTo(1.50 * ppm, -0.50 * ppm); ctx.quadraticCurveTo(1.68 * ppm, -0.42 * ppm, 1.64 * ppm, 0.08 * ppm);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    // Gold rally stripe & glossy paint specular highlight (HIGH+)
+    ctx.fillStyle = "#FFC300"; ctx.fillRect(-1.52 * ppm, -0.28 * ppm, 3.12 * ppm, 0.13 * ppm);
+    ctx.fillStyle = "#FFF8E8"; ctx.fillRect(-1.52 * ppm, -0.15 * ppm, 3.12 * ppm, 0.045 * ppm);
+    if (q >= 2) {
+      ctx.strokeStyle = "rgba(255,255,255,.52)"; ctx.lineWidth = ppm * 0.05;
+      ctx.beginPath(); ctx.moveTo(0.70 * ppm, -0.55 * ppm); ctx.lineTo(1.40 * ppm, -0.45 * ppm); ctx.stroke();
+    }
+
+    // Headlight & brake light
+    ctx.fillStyle = "#FFF8D6"; ctx.beginPath(); ctx.arc(1.60 * ppm, -0.33 * ppm, 0.13 * ppm, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = brakeOn ? "#FF1744" : "#7A1216";
+    ctx.fillRect(-1.62 * ppm, -0.46 * ppm, 0.12 * ppm, 0.22 * ppm);
+    if (nitroOn) {
+      const fl = (0.85 + 0.3 * Math.sin(animTime * 45)) * ppm;
+      ctx.fillStyle = "rgba(0,212,255,.85)";
+      ctx.beginPath(); ctx.moveTo(-1.66 * ppm, -0.05 * ppm); ctx.lineTo(-1.66 * ppm - fl, 0.08 * ppm); ctx.lineTo(-1.66 * ppm, 0.20 * ppm); ctx.closePath(); ctx.fill();
+    }
+
+    // Wheels with ventilated brake disc, glowing caliper & 5 golden spokes
+    [-1.25, 1.25].forEach(ax => {
+      const wx = ax * ppm, wy = 0.44 * ppm, r = 0.50 * ppm;
+      ctx.save(); ctx.translate(wx, wy);
+      ctx.fillStyle = "#17191D"; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#343A42"; ctx.lineWidth = r * 0.12; ctx.beginPath(); ctx.arc(0, 0, r * 0.74, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = "#D0D7DE"; ctx.beginPath(); ctx.arc(0, 0, r * 0.56, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#1D2026"; ctx.beginPath(); ctx.arc(0, 0, r * 0.44, 0, Math.PI * 2); ctx.fill();
+      if (q >= 1) {
+        ctx.strokeStyle = brakeOn ? "#FF3D00" : "#D62828"; ctx.lineWidth = r * 0.15;
+        ctx.beginPath(); ctx.arc(0, 0, r * 0.33, -0.9, 0.4); ctx.stroke();
+      }
+      ctx.rotate(wheelRot);
+      ctx.strokeStyle = "#FFC300"; ctx.lineWidth = r * 0.13; ctx.lineCap = "round";
+      for (let i = 0; i < 5; i++) {
+        const a = i * (Math.PI * 2 / 5);
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * r * 0.47, Math.sin(a) * r * 0.47); ctx.stroke();
+      }
+      ctx.fillStyle = "#E62E2D"; ctx.beginPath(); ctx.arc(0, 0, r * 0.18, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    });
+    ctx.restore();
+  }
+
+  function drawPureCoinCanvas(x, y, r, highVal) {
+    ctx.fillStyle = highVal ? "rgba(255,159,28,.35)" : "rgba(255,209,102,.28)";
+    ctx.beginPath(); ctx.arc(x, y, r * 1.28, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#A85B00"; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    const g = ctx.createRadialGradient(x - r * 0.25, y - r * 0.25, r * 0.1, x, y, r);
+    g.addColorStop(0, "#FFFCE0"); g.addColorStop(0.5, "#FFD84D"); g.addColorStop(1, "#C67100");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 0.85, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "rgba(255,248,195,.75)"; ctx.lineWidth = Math.max(1, r * 0.08);
+    ctx.beginPath(); ctx.arc(x, y, r * 0.64, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.beginPath(); ctx.arc(x - r * 0.25, y - r * 0.25, r * 0.20, 0, Math.PI * 2); ctx.fill();
+  }
+
+  function renderFrame() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = window.innerWidth, h = window.innerHeight;
+    if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+      canvas.width = Math.floor(w * dpr); canvas.height = Math.floor(h * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const q = gfxRank(progress.gfx);
+
+    if (appState !== "playing" || !sim) {
+      // Live Lobby / Start Diorama
+      drawSkyAndParallax(w, h, progress.selectedMap, animTime * 1.4, q);
+      const gy = h * 0.81;
+      const ppm = Math.max(30, Math.min(62, h / 5.9));
+      const earthG = ctx.createLinearGradient(0, gy - 20, 0, h);
+      if (progress.selectedMap === "gaon_sadak") { earthG.addColorStop(0, "#D0813D"); earthG.addColorStop(0.5, "#8A4B1F"); earthG.addColorStop(1, "#3E200D"); }
+      else if (progress.selectedMap === "pahadi_ghaat") { earthG.addColorStop(0, "#727A66"); earthG.addColorStop(0.5, "#474E47"); earthG.addColorStop(1, "#202424"); }
+      else { earthG.addColorStop(0, "#6B92AE"); earthG.addColorStop(0.5, "#344A5E"); earthG.addColorStop(1, "#15202B"); }
+      ctx.fillStyle = earthG;
+      ctx.beginPath(); ctx.moveTo(0, gy); ctx.quadraticCurveTo(w * 0.30, gy - ppm * 0.28, w * 0.65, gy - ppm * 0.04);
+      ctx.quadraticCurveTo(w * 0.86, gy + ppm * 0.12, w, gy - ppm * 0.08); ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = progress.selectedMap === "gaon_sadak" ? "#68B638" : progress.selectedMap === "pahadi_ghaat" ? "#A7B0A7" : "#F3FAFF";
+      ctx.lineWidth = ppm * 0.16; ctx.beginPath(); ctx.moveTo(0, gy); ctx.quadraticCurveTo(w * 0.30, gy - ppm * 0.28, w * 0.65, gy - ppm * 0.04); ctx.lineTo(w, gy - ppm * 0.08); ctx.stroke();
+
+      const carX = w > h ? w * 0.27 : w * 0.45;
+      const carY = gy - ppm * 1.04 + Math.sin(animTime * 18) * 1.1;
+      if (q >= 1) {
+        ctx.fillStyle = "rgba(10,7,5,.44)";
+        ctx.beginPath(); ctx.ellipse(carX, gy - ppm * 0.06, ppm * 1.75, ppm * 0.20, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      drawDesiCar(carX, carY, ppm * 1.08, 0.02, animTime * 0.6, false, false, q);
+    } else {
+      // Live Gameplay World
+      const ppm = Math.max(30, Math.min(62, Math.min(w, h) / 7.8));
+      const ax = w * 0.30, ay = h * 0.58;
+      const toS = (wx, wy) => ({ x: ax + (wx - sim.camX) * ppm, y: ay - (wy - sim.camY) * ppm });
+
+      drawSkyAndParallax(w, h, sim.map, sim.camX, q);
+
+      const minX = sim.camX - ax / ppm - 4, maxX = sim.camX + (w - ax) / ppm + 4;
+      const earthG = ctx.createLinearGradient(0, h * 0.4, 0, h);
+      if (sim.map === "gaon_sadak") { earthG.addColorStop(0, "#D07B36"); earthG.addColorStop(0.55, "#8C4A1F"); earthG.addColorStop(1, "#3E1F0D"); }
+      else if (sim.map === "pahadi_ghaat") { earthG.addColorStop(0, "#767F6C"); earthG.addColorStop(0.55, "#474E49"); earthG.addColorStop(1, "#1E2324"); }
+      else { earthG.addColorStop(0, "#7197B3"); earthG.addColorStop(0.55, "#364D62"); earthG.addColorStop(1, "#141E28"); }
+
+      ctx.beginPath();
+      let first = true;
+      for (let x = Math.floor(minX); x <= maxX; x += 0.45) {
+        const p = toS(x, groundHeight(sim.map, x));
+        if (first) { ctx.moveTo(p.x, h + 40); ctx.lineTo(p.x, p.y); first = false; } else ctx.lineTo(p.x, p.y);
+      }
+      ctx.lineTo(toS(maxX, groundHeight(sim.map, maxX)).x, h + 40); ctx.closePath();
+      ctx.fillStyle = earthG; ctx.fill();
+
+      // HCR2 Subsurface strata ribbon (MED+)
+      if (q >= 1) {
+        ctx.beginPath(); first = true;
+        for (let x = Math.floor(minX); x <= maxX; x += 0.55) {
+          const p = toS(x, groundHeight(sim.map, x) - 0.68 - Math.sin(x * 0.6) * 0.16);
+          if (first) { ctx.moveTo(p.x, p.y); first = false; } else ctx.lineTo(p.x, p.y);
+        }
+        ctx.strokeStyle = sim.map === "himalayan_ridge" ? "rgba(168,230,255,.35)" : "rgba(40,18,8,.34)";
+        ctx.lineWidth = ppm * 0.42; ctx.stroke();
+      }
+
+      // Top Road Rim + Highlight
+      ctx.beginPath(); first = true;
+      for (let x = Math.floor(minX); x <= maxX; x += 0.45) {
+        const p = toS(x, groundHeight(sim.map, x));
+        if (first) { ctx.moveTo(p.x, p.y); first = false; } else ctx.lineTo(p.x, p.y);
+      }
+      ctx.strokeStyle = sim.map === "gaon_sadak" ? "#6BB33B" : sim.map === "pahadi_ghaat" ? "#A9B2AA" : "#F4FAFF";
+      ctx.lineWidth = ppm * 0.22; ctx.lineCap = "round"; ctx.stroke();
+
+      // Coins & Fuel Pickups
+      for (const c of sim.coins) {
+        if (c.taken || c.x < minX || c.x > maxX) continue;
+        const p = toS(c.x, c.y + Math.sin(animTime * 4.5 + c.x) * 0.08);
+        drawPureCoinCanvas(p.x, p.y, ppm * (c.val >= 100 ? 0.42 : 0.34), c.val >= 100);
+      }
+      for (const f of sim.fuels) {
+        if (f.taken || f.x < minX || f.x > maxX) continue;
+        const p = toS(f.x, f.y + Math.sin(animTime * 4 + f.x) * 0.09);
+        ctx.fillStyle = "#D62828"; ctx.fillRect(p.x - ppm * 0.30, p.y - ppm * 0.38, ppm * 0.60, ppm * 0.76);
+        ctx.fillStyle = "#FFD166"; ctx.fillRect(p.x + ppm * 0.05, p.y - ppm * 0.50, ppm * 0.16, ppm * 0.14);
+      }
+
+      // Car Ground Shadow (MED+)
+      if (q >= 1) {
+        const gy = groundHeight(sim.map, sim.x);
+        const alt = Math.max(0, sim.y - gy - 0.85);
+        const alpha = Math.max(0, 0.45 - alt * 0.10);
+        if (alpha > 0.02) {
+          const sp = toS(sim.x, gy);
+          ctx.fillStyle = `rgba(10,7,5,${alpha.toFixed(2)})`;
+          ctx.beginPath(); ctx.ellipse(sp.x, sp.y, ppm * 1.65, ppm * 0.18, 0, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      // Car
+      const cp = toS(sim.x, sim.y);
+      drawDesiCar(cp.x, cp.y, ppm, sim.angle, sim.wheelRot, sim.brake, sim.nitroLeft > 0, q);
+
+      // Particles
+      for (const pt of sim.particles) {
+        const sp = toS(pt.x, pt.y);
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath(); ctx.arc(sp.x, sp.y, ppm * 0.14, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // Update live HUD
+      document.getElementById("hudDist").textContent = `${sim.maxDist}m`;
+      document.getElementById("hudBest").textContent = `BEST ${progress.best[sim.map] || 0}m`;
+      document.getElementById("hudSpeed").textContent = `${Math.round(Math.abs(sim.vx) * 3.6)} km/h`;
+      document.getElementById("hudCoins").textContent = (progress.coins + sim.runCoins).toLocaleString();
+      const fuelPct = Math.max(0, Math.min(100, (sim.fuel / sim.maxFuel) * 100));
+      const fBar = document.getElementById("hudFuelFill");
+      fBar.style.width = `${fuelPct}%`;
+      fBar.style.background = fuelPct < 25 ? "#E63946" : fuelPct < 50 ? "#FFB703" : "#2ECC40";
+
+      const mBadge = document.getElementById("hudModeBadge");
+      if (sim.mode === "sprint_500m") { mBadge.textContent = `500m SPRINT • ${Math.max(0, 40 - sim.elapsed).toFixed(1)}s`; mBadge.classList.remove("hidden"); }
+      else if (sim.mode === "no_flip_750m") { mBadge.textContent = `TILT ${Math.round(Math.abs(sim.angle * 180 / Math.PI))}°/90° • ${sim.maxDist}/750m`; mBadge.classList.remove("hidden"); }
+      else if (sim.mode === "single_tank") { mBadge.textContent = "SINGLE TANK • 0 FUEL CANS"; mBadge.classList.remove("hidden"); }
+      else mBadge.classList.add("hidden");
+
+      const hBan = document.getElementById("hudBanner");
+      if (sim.bannerT > 0) { hBan.textContent = sim.banner; hBan.classList.remove("hidden"); } else hBan.classList.add("hidden");
+
+      const hornEl = document.getElementById("padHorn");
+      const ready = sim.boost >= 0.98 || sim.nitroLeft > 0;
+      hornEl.classList.toggle("ready", ready);
+      document.getElementById("lblHorn").textContent = ready ? "NITRO!" : "HORN";
+      document.getElementById("lblNitroPct").textContent = `${Math.round(sim.boost * 100)}%`;
+    }
+
+    // ULTRA cinema glow vignette
+    if (q === 3) {
+      const vg = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.35, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+      vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(10,6,4,.30)");
+      ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
+    }
+  }
+
+  // UI Sync Functions
+  function refreshLobby() {
+    document.getElementById("lblCoins").textContent = progress.coins.toLocaleString();
+    document.getElementById("lblRank").textContent = rankTitle();
+    document.getElementById("lblCareer").textContent = `${totalBest(progress)}m Career`;
+
+    const dailyAvail = progress.lastDailyDay < todayDay();
+    document.getElementById("lblDailyTitle").textContent = dailyAvail ? "DAILY GIFT" : "CLAIMED";
+    document.getElementById("lblDailySub").innerHTML = dailyAvail ? coinHtml("+250") : "Tomorrow";
+    document.getElementById("btnDaily").style.opacity = dailyAvail ? "1" : "0.68";
+
+    const gfxObj = GFX_TIERS.find(g => g.id === progress.gfx) || GFX_TIERS[2];
+    document.getElementById("lblGfxQuick").textContent = gfxObj.short;
+    document.getElementById("lblGfxQuick").style.color = gfxObj.color;
+    document.getElementById("btnGfxQuick").style.borderColor = gfxObj.color;
+
+    document.querySelectorAll(".js-music").forEach(b => { b.classList.toggle("off", !progress.music); b.textContent = progress.music ? "🎵" : "🔇"; });
+    document.querySelectorAll(".js-sfx").forEach(b => { b.classList.toggle("off", !progress.sound); b.textContent = progress.sound ? "🔊" : "🔇"; });
+
+    const curMap = MAPS.find(m => m.id === progress.selectedMap) || MAPS[0];
+    const curMode = MODES.find(m => m.id === progress.selectedMode) || MODES[0];
+    document.getElementById("lblStageName").textContent = curMap.name.toUpperCase();
+    document.getElementById("lblStageSub").textContent = `${curMode.name} • Best ${progress.best[curMap.id] || 0}m`;
+    document.getElementById("lblStartSub").textContent = curMap.sub;
+
+    const unclaimed = TASKS.filter(t => t.val(progress) >= t.target && !progress.claimedTasks.includes(t.id)).length;
+    const tBadge = document.getElementById("badgeTasks");
+    tBadge.textContent = unclaimed; tBadge.classList.toggle("hidden", unclaimed === 0);
+
+    const canUpg = canAffordAnyUpg();
+    document.getElementById("carStatusCard").classList.toggle("can-upg", canUpg);
+    document.getElementById("dotGarage").classList.toggle("hidden", !canUpg);
+    document.getElementById("lblCarPower").textContent = `PWR ${carPower(progress)}%`;
+    const tuneChip = document.getElementById("lblTuneChip");
+    tuneChip.textContent = canUpg ? "🔧 UPGRADE!" : "🔧 TUNE";
+    tuneChip.style.background = canUpg ? "#1DB954" : "#2E241E";
+    tuneChip.style.color = canUpg ? "#12100E" : "#fff";
+
+    document.getElementById("miniStats").innerHTML = UPGRADES.map(u => {
+      const lv = progress.upgrades[u.key];
+      return `<div class="mini-stat"><div style="display:flex;justify-content:space-between"><span>${u.short}</span><span style="color:${u.color}">L${lv}</span></div><div class="bar"><i style="width:${lv * 10}%;background:${u.color}"></i></div></div>`;
+    }).join("");
+
+    document.getElementById("lobbyModeStrip").innerHTML = MODES.map(m => {
+      const unlocked = progress.unlockedModes.includes(m.id);
+      const act = unlocked && progress.selectedMode === m.id;
+      return `<div class="mode-chip ${act ? "active" : ""} ${unlocked ? "" : "locked"}" data-mode="${m.id}">
+        <b>${unlocked ? "" : "🔒 "}${m.short}</b>
+        ${unlocked ? "" : `<small>${coinHtml(m.cost.toLocaleString())}</small>`}
+      </div>`;
+    }).join("");
+    document.querySelectorAll("#lobbyModeStrip .mode-chip").forEach(el => {
+      el.onclick = () => {
+        const id = el.dataset.mode;
+        if (progress.unlockedModes.includes(id)) { progress.selectedMode = id; saveProgress(); playClick(); refreshLobby(); }
+        else openModesModal();
+      };
+    });
+
+    document.getElementById("lobbyStageGrid").innerHTML = MAPS.map(m => {
+      const unlocked = isMapUnlocked(m.id);
+      const canAfford = !unlocked && progress.coins >= m.cost;
+      const act = unlocked && progress.selectedMap === m.id;
+      const cur = unlocked ? m.cost : Math.min(progress.coins, m.cost);
+      const pct = m.cost > 0 ? Math.min(100, Math.round(cur / m.cost * 100)) : 100;
+      return `<div class="stage-card ${act ? "active" : ""} ${unlocked ? "" : "locked"}" style="${canAfford ? "border-color:#2ECC40;cursor:pointer;opacity:1" : ""}" data-map="${m.id}">
+        <div class="stage-banner" style="background:${m.banner}"></div>
+        <div class="stage-info">
+          <b>${unlocked ? "" : "🔒 "}${m.short}</b>
+          ${unlocked ? `<span>${(progress.best[m.id] || 0) > 0 ? "BEST " + progress.best[m.id] + "m" : m.sub}</span>`
+                     : `<span style="color:${canAfford ? "#2ECC40" : "var(--gold)"}">${coinHtml(canAfford ? "UNLOCK " + m.cost.toLocaleString() : m.cost.toLocaleString())}</span><div class="mile-bar"><i style="width:${pct}%;background:${canAfford ? "#2ECC40" : "var(--gold)"}"></i></div>`}
+        </div>
+      </div>`;
+    }).join("");
+    document.querySelectorAll("#lobbyStageGrid .stage-card").forEach(el => {
+      el.onclick = () => {
+        const id = el.dataset.map;
+        const m = MAPS.find(x => x.id === id);
+        if (!m) return;
+        if (isMapUnlocked(id)) {
+          progress.selectedMap = id; saveProgress(); playClick(); refreshLobby();
+        } else if (progress.coins >= m.cost) {
+          progress.coins -= m.cost;
+          progress.unlockedMaps.push(id);
+          progress.selectedMap = id;
+          saveProgress(); playUpgrade(); refreshLobby();
+        }
+      };
+    });
+  }
+
+  function refreshSettingsModal() {
+    document.getElementById("btnSetMusic").querySelector(".face").textContent = progress.music ? "ON" : "OFF";
+    document.getElementById("btnSetSfx").querySelector(".face").textContent = progress.sound ? "ON" : "OFF";
+    const cur = GFX_TIERS.find(g => g.id === progress.gfx) || GFX_TIERS[2];
+    document.getElementById("lblGfxDesc").textContent = cur.desc;
+    document.getElementById("lblGfxTag").textContent = cur.short;
+    document.getElementById("gfxButtons").innerHTML = GFX_TIERS.map(g => {
+      const act = g.id === progress.gfx;
+      return `<button class="gfx-btn ${act ? "active" : ""}" data-gfx="${g.id}" style="${act ? `background:${g.color}` : ""}">${g.short}</button>`;
+    }).join("");
+    document.querySelectorAll("#gfxButtons .gfx-btn").forEach(b => {
+      b.onclick = () => { progress.gfx = b.dataset.gfx; saveProgress(); playClick(); refreshSettingsModal(); refreshLobby(); };
+    });
+  }
+
+  function openGarageModal() {
+    document.getElementById("lblGarageCoins").textContent = progress.coins.toLocaleString();
+    document.getElementById("garageList").innerHTML = UPGRADES.map(u => {
+      const lv = progress.upgrades[u.key];
+      const cost = lv < 10 ? UPGRADE_COSTS[lv - 1] : null;
+      const can = cost !== null && progress.coins >= cost;
+      const segs = Array.from({ length: 10 }, (_, i) => `<div class="seg ${i < lv ? "on" : ""}" style="${i < lv ? `background:${u.color}` : ""}"></div>`).join("");
+      return `<div class="list-item ${can ? "highlight" : ""}">
+        <div style="flex:1">
+          <div style="display:flex;justify-content:space-between"><b>${u.name}</b><span style="color:${u.color};font-weight:900;font-size:12px">LV ${lv}/10</span></div>
+          <div style="font-size:11px;color:var(--sand)">${u.desc}</div>
+          <div class="seg-row">${segs}</div>
+        </div>
+        <button class="bevel ${can ? "green" : "dark"}" data-upg="${u.key}" ${can ? "" : "disabled"} style="min-width:110px;opacity:${can ? 1 : .55}">
+          <span class="face" style="font-size:12px">${cost ? coinHtml(cost.toLocaleString()) : "MAX"}</span>
+        </button>
+      </div>`;
+    }).join("");
+    document.querySelectorAll("#garageList button[data-upg]").forEach(b => {
+      b.onclick = () => {
+        const k = b.dataset.upg, lv = progress.upgrades[k], cost = UPGRADE_COSTS[lv - 1];
+        if (lv >= 10 || progress.coins < cost) return;
+        progress.coins -= cost; progress.upgrades[k] = lv + 1; progress.totalUpgrades++;
+        saveProgress(); playUpgrade(); openGarageModal(); refreshLobby();
+      };
+    });
+    document.getElementById("modGarage").classList.remove("hidden");
+  }
+
+  function openModesModal() {
+    document.getElementById("lblModesCoins").textContent = progress.coins.toLocaleString();
+    document.getElementById("modesList").innerHTML = MODES.map(m => {
+      const unlocked = progress.unlockedModes.includes(m.id);
+      const sel = unlocked && progress.selectedMode === m.id;
+      const canBuy = !unlocked && progress.coins >= m.cost;
+      return `<div class="list-item ${sel ? "highlight" : ""}">
+        <div style="flex:1">
+          <b>${unlocked ? "" : "🔒 "}${m.name}</b> <span style="font-size:10px;color:var(--gold)">(${m.tag})</span>
+          <div style="font-size:11px;color:var(--sand);margin-top:2px">${m.desc}</div>
+        </div>
+        <button class="bevel ${sel ? "green" : (unlocked || canBuy) ? "orange" : "dark"}" data-mbtn="${m.id}" ${(!unlocked && !canBuy) ? "disabled" : ""} style="min-width:112px;opacity:${(!unlocked && !canBuy) ? .55 : 1}">
+          <span class="face" style="font-size:12px">${sel ? "SELECTED" : unlocked ? "SELECT" : coinHtml(m.cost.toLocaleString())}</span>
+        </button>
+      </div>`;
+    }).join("");
+    document.querySelectorAll("#modesList button[data-mbtn]").forEach(b => {
+      b.onclick = () => {
+        const m = MODES.find(x => x.id === b.dataset.mbtn);
+        if (progress.unlockedModes.includes(m.id)) { progress.selectedMode = m.id; saveProgress(); playClick(); }
+        else if (progress.coins >= m.cost) { progress.coins -= m.cost; progress.unlockedModes.push(m.id); progress.selectedMode = m.id; saveProgress(); playUpgrade(); }
+        openModesModal(); refreshLobby();
+      };
+    });
+    document.getElementById("modModes").classList.remove("hidden");
+  }
+
+  function openTasksModal() {
+    document.getElementById("lblTasksCoins").textContent = progress.coins.toLocaleString();
+    document.getElementById("tasksList").innerHTML = TASKS.map(t => {
+      const cur = Math.min(t.target, t.val(progress));
+      const claimed = progress.claimedTasks.includes(t.id);
+      const claimable = cur >= t.target && !claimed;
+      const pct = Math.min(100, Math.round(cur / t.target * 100));
+      return `<div class="list-item ${claimable ? "highlight" : ""}">
+        <div style="flex:1">
+          <b>${t.title}</b> <span style="font-size:11px;color:var(--gold);margin-left:6px">${coinHtml("+" + t.reward)}</span>
+          <div style="font-size:11px;color:var(--sand)">${t.desc} (${cur}/${t.target}${t.suf})</div>
+          <div class="mile-bar" style="width:100%;height:5px;margin-top:4px"><i style="width:${pct}%;background:${claimed ? "#2ECC40" : "#FFC300"}"></i></div>
+        </div>
+        <button class="bevel ${claimable ? "green" : "dark"}" data-task="${t.id}" ${claimable ? "" : "disabled"} style="min-width:96px;opacity:${claimable ? 1 : .6}">
+          <span class="face" style="font-size:11.5px">${claimed ? "CLAIMED" : claimable ? "CLAIM!" : `${pct}%`}</span>
+        </button>
+      </div>`;
+    }).join("");
+    document.querySelectorAll("#tasksList button[data-task]").forEach(b => {
+      b.onclick = () => {
+        const t = TASKS.find(x => x.id === b.dataset.task);
+        if (!t || progress.claimedTasks.includes(t.id) || t.val(progress) < t.target) return;
+        progress.coins += t.reward; progress.totalCoins += t.reward; progress.claimedTasks.push(t.id);
+        saveProgress(); playUpgrade(); openTasksModal(); refreshLobby();
+      };
+    });
+    document.getElementById("modTasks").classList.remove("hidden");
+  }
+
+  function closeAllModals() {
+    ["modSettings", "modGarage", "modModes", "modTasks", "modPause", "modSummary"].forEach(id => document.getElementById(id).classList.add("hidden"));
+  }
+  function goLobby() {
+    closeAllModals(); appState = "lobby"; sim = null;
+    document.getElementById("scrStart").classList.add("hidden");
+    document.getElementById("hudPlay").classList.add("hidden");
+    document.getElementById("scrLobby").classList.remove("hidden");
+    refreshLobby(); syncMusicLoop();
+  }
+  function startRace() {
+    closeAllModals(); appState = "playing"; sim = createSim();
+    document.getElementById("scrStart").classList.add("hidden");
+    document.getElementById("scrLobby").classList.add("hidden");
+    document.getElementById("hudPlay").classList.remove("hidden");
+    playClick(); syncMusicLoop();
+  }
+
+  // Event Wiring
+  document.getElementById("btnEnterLobby").onclick = () => { ensureAudio(); playClick(); goLobby(); };
+  document.getElementById("btnSaveHtml").onclick = () => {
+    const blob = new Blob(["<!DOCTYPE html>\n" + document.documentElement.outerHTML], { type: "text/html" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "desi_climb.html"; a.click();
+  };
+  document.getElementById("btnDaily").onclick = () => {
+    if (progress.lastDailyDay >= todayDay()) return;
+    progress.coins += 250; progress.totalCoins += 250; progress.lastDailyDay = todayDay();
+    saveProgress(); playUpgrade(); refreshLobby();
+  };
+  const openSet = () => { if (sim && !sim.ended) sim.paused = true; refreshSettingsModal(); document.getElementById("modSettings").classList.remove("hidden"); };
+  document.getElementById("btnGfxQuick").onclick = openSet;
+  document.getElementById("btnOpenSettings").onclick = openSet;
+  document.getElementById("btnHudSettings").onclick = openSet;
+  document.getElementById("btnPauseSet").onclick = () => { document.getElementById("modPause").classList.add("hidden"); openSet(); };
+
+  document.getElementById("btnSetMusic").onclick = () => { progress.music = !progress.music; saveProgress(); playClick(); refreshSettingsModal(); refreshLobby(); syncMusicLoop(); };
+  document.getElementById("btnSetSfx").onclick = () => { progress.sound = !progress.sound; saveProgress(); playClick(); refreshSettingsModal(); refreshLobby(); };
+  document.querySelectorAll(".js-music").forEach(b => b.onclick = () => { progress.music = !progress.music; saveProgress(); playClick(); refreshLobby(); syncMusicLoop(); });
+  document.querySelectorAll(".js-sfx").forEach(b => b.onclick = () => { progress.sound = !progress.sound; saveProgress(); playClick(); refreshLobby(); });
+
+  let honkT = null;
+  const triggerLobbyHonk = () => {
+    playHorn();
+    const hb = document.getElementById("honkBubble"); hb.classList.remove("hidden");
+    clearTimeout(honkT); honkT = setTimeout(() => hb.classList.add("hidden"), 900);
+  };
+  document.getElementById("heroStage").onclick = (e) => { if (!e.target.closest("button")) triggerLobbyHonk(); };
+  document.getElementById("btnLobbyHorn").onclick = triggerLobbyHonk;
+  document.getElementById("btnOpenTasks").onclick = () => { playClick(); openTasksModal(); };
+  document.getElementById("carStatusCard").onclick = () => { playClick(); openGarageModal(); };
+  document.getElementById("btnOpenGarage").onclick = () => { playClick(); openGarageModal(); };
+  document.getElementById("btnOpenModes").onclick = () => { playClick(); openModesModal(); };
+  document.getElementById("btnStartRace").onclick = startRace;
+  document.getElementById("btnGarageDrive").onclick = startRace;
+  document.getElementById("btnModesPlay").onclick = startRace;
+
+  document.getElementById("btnHudPause").onclick = () => { if (sim && !sim.ended) { sim.paused = true; document.getElementById("modPause").classList.remove("hidden"); } };
+  document.getElementById("btnResume").onclick = () => { closeAllModals(); if (sim) sim.paused = false; };
+  document.getElementById("btnPauseRetry").onclick = startRace;
+  document.getElementById("btnPauseGarage").onclick = () => { goLobby(); openGarageModal(); };
+  document.getElementById("btnPauseHome").onclick = goLobby;
+  document.getElementById("btnSumRetry").onclick = startRace;
+  document.getElementById("btnSumGarage").onclick = () => { goLobby(); openGarageModal(); };
+  document.getElementById("btnSumHome").onclick = goLobby;
+  document.querySelectorAll(".js-close-modal").forEach(b => b.onclick = () => {
+    closeAllModals(); if (sim && !sim.ended && appState === "playing") sim.paused = false;
+  });
+
+  // Pedals (multi-touch pointer + keyboard)
+  function bindPedal(el, onState) {
+    const down = (e) => { e.preventDefault(); el.classList.add("pressed"); onState(true); };
+    const up = (e) => { e.preventDefault(); el.classList.remove("pressed"); onState(false); };
+    el.addEventListener("pointerdown", down);
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+    el.addEventListener("pointerleave", up);
+  }
+  bindPedal(document.getElementById("padGas"), d => { if (sim) sim.gas = d; });
+  bindPedal(document.getElementById("padBrake"), d => { if (sim) sim.brake = d; });
+  bindPedal(document.getElementById("padHorn"), d => {
+    if (!sim || !d) return;
+    playHorn();
+    if (sim.boost >= 0.98) { sim.boost = 0; sim.nitroLeft = 2.6; sim.banner = "NITRO BOOST!"; sim.bannerT = 1.4; }
+  });
+  window.addEventListener("keydown", e => {
+    if (appState !== "playing" || !sim) return;
+    if (e.code === "ArrowRight" || e.code === "KeyD") { sim.gas = true; document.getElementById("padGas").classList.add("pressed"); }
+    if (e.code === "ArrowLeft" || e.code === "KeyA") { sim.brake = true; document.getElementById("padBrake").classList.add("pressed"); }
+    if (e.code === "Space") { playHorn(); if (sim.boost >= 0.98) { sim.boost = 0; sim.nitroLeft = 2.6; } }
+    if (e.code === "Escape" || e.code === "KeyP") { sim.paused = !sim.paused; document.getElementById("modPause").classList.toggle("hidden", !sim.paused); }
+  });
+  window.addEventListener("keyup", e => {
+    if (!sim) return;
+    if (e.code === "ArrowRight" || e.code === "KeyD") { sim.gas = false; document.getElementById("padGas").classList.remove("pressed"); }
+    if (e.code === "ArrowLeft" || e.code === "KeyA") { sim.brake = false; document.getElementById("padBrake").classList.remove("pressed"); }
+  });
+
+  // Main 60 FPS loop
+  let lastT = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastT) / 1000);
+    lastT = now; animTime += dt;
+    if (appState === "playing") stepSim(dt);
+    renderFrame();
+    requestAnimationFrame(loop);
+  }
+  refreshLobby();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

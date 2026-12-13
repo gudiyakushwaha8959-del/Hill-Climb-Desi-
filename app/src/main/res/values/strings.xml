@@ -1,0 +1,23 @@
+<resources>
+    <string name="app_name">Desi Climb</string>
+    <string name="game_subtitle">Hill Climb Racing: Desi Twist Edition</string>
+    <string name="btn_play">PLAY</string>
+    <string name="btn_garage">GARAGE</string>
+    <string name="btn_modes">MODES</string>
+    <string name="btn_retry">RETRY</string>
+    <string name="btn_upgrade">UPGRADE</string>
+    <string name="btn_resume">RESUME</string>
+    <string name="btn_home">HOME</string>
+    <string name="label_brake">BRAKE</string>
+    <string name="label_gas">GAS</string>
+    <string name="label_horn">HORN</string>
+    <string name="label_nitro">NITRO!</string>
+    <string name="btn_start_game">START GAME</string>
+    <string name="cd_game_logo">Desi Climb game logo</string>
+    <string name="cd_sound_toggle">Toggle sound effects</string>
+    <string name="cd_pause_game">Pause game</string>
+    <string name="cd_back">Go back</string>
+    <string name="cd_horn_nitro">Honk horn or activate nitro boost</string>
+    <string name="cd_settings">Open settings</string>
+    <string name="btn_settings">SETTINGS</string>
+</resources>
