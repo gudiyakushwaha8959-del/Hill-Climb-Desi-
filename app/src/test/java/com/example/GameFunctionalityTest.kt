@@ -279,14 +279,14 @@ class GameFunctionalityTest {
         assertTrue(rookie.canClaimDailyBonus(todayEpochDay = 20_000L))
         assertFalse(rookie.copy(lastDailyBonusDay = 20_000L).canClaimDailyBonus(todayEpochDay = 20_000L))
 
-        // Maps unlock by high coin milestones (>= 15,000 coins), not free
+        // Maps unlock by meaningful coin milestones (10,000 and 20,000 coins), not free
         assertTrue(rookie.isMapUnlocked(GameMap.GAON_SADAK))
         assertFalse(rookie.isMapUnlocked(GameMap.PAHADI_GHAAT))
         assertFalse(rookie.isMapUnlocked(GameMap.HIMALAYAN_RIDGE))
-        assertTrue("Pahadi Ghaat unlock should be at least 15,000 coins", GameMap.PAHADI_GHAAT.unlockCost >= 15_000)
-        assertTrue("Himalayan Ridge unlock should be higher than Pahadi Ghaat", GameMap.HIMALAYAN_RIDGE.unlockCost > GameMap.PAHADI_GHAAT.unlockCost)
-        assertFalse("10,000 coins should NOT afford Pahadi Ghaat", rookie.copy(coins = 10_000).canAffordMap(GameMap.PAHADI_GHAAT))
-        assertTrue("15,000 coins should afford Pahadi Ghaat", rookie.copy(coins = 15_000).canAffordMap(GameMap.PAHADI_GHAAT))
+        assertEquals("Pahadi Ghaat unlock should be 10,000 coins", 10_000, GameMap.PAHADI_GHAAT.unlockCost)
+        assertEquals("Himalayan Ridge unlock should be 20,000 coins", 20_000, GameMap.HIMALAYAN_RIDGE.unlockCost)
+        assertFalse("8,000 coins should NOT afford Pahadi Ghaat", rookie.copy(coins = 8_000).canAffordMap(GameMap.PAHADI_GHAAT))
+        assertTrue("10,000 coins should afford Pahadi Ghaat", rookie.copy(coins = 10_000).canAffordMap(GameMap.PAHADI_GHAAT))
 
         val unlockedPahadi = rookie.copy(
             bestGaonDistance = 450,
@@ -294,8 +294,8 @@ class GameFunctionalityTest {
         )
         assertTrue(unlockedPahadi.isMapUnlocked(GameMap.PAHADI_GHAAT))
         assertFalse(unlockedPahadi.isMapUnlocked(GameMap.HIMALAYAN_RIDGE))
-        assertFalse("20,000 coins should NOT afford Himalayan Ridge", unlockedPahadi.copy(coins = 20_000).canAffordMap(GameMap.HIMALAYAN_RIDGE))
-        assertTrue("30,000 coins should afford Himalayan Ridge", unlockedPahadi.copy(coins = 30_000).canAffordMap(GameMap.HIMALAYAN_RIDGE))
+        assertFalse("15,000 coins should NOT afford Himalayan Ridge", unlockedPahadi.copy(coins = 15_000).canAffordMap(GameMap.HIMALAYAN_RIDGE))
+        assertTrue("20,000 coins should afford Himalayan Ridge", unlockedPahadi.copy(coins = 20_000).canAffordMap(GameMap.HIMALAYAN_RIDGE))
 
         val unlockedHimalayan = unlockedPahadi.copy(
             unlockedMaps = setOf(GameMap.GAON_SADAK, GameMap.PAHADI_GHAAT, GameMap.HIMALAYAN_RIDGE)
@@ -357,7 +357,7 @@ class GameFunctionalityTest {
         val stockDist = simulateClimbDistance(VehicleUpgrades())
         val upgradedDist = simulateClimbDistance(VehicleUpgrades(engine = 8, brakes = 6, suspension = 8, tires = 8, fuelTank = 8))
 
-        assertTrue("Stock car should start at modest low power (got ${stockDist}m)", stockDist in 18..48)
+        assertTrue("Stock car should start with punchy fun Lv1 power (got ${stockDist}m)", stockDist in 32..64)
         assertTrue(
             "Upgraded car should climb much faster and farther than stock car (upgraded=${upgradedDist}m, stock=${stockDist}m)",
             upgradedDist > stockDist + 20
@@ -423,22 +423,35 @@ class GameFunctionalityTest {
             basePlayerCoins = 0,
             audioCallback = RecordingAudioCallback()
         )
-        val groundY = sim.terrain.getSurfaceHeightOnly(sim.chassisX)
-        sim.chassisY = groundY + 8.0f
-        sim.chassisVy = 4.0f
+        // Ground tilt check: holding GAS lifts front nose into a visible wheelie; BRAKE dips nose down!
         sim.gasPressed = true
         repeat(24) { sim.stepFrame(1f / 60f, 1080f, 1920f) }
-        assertTrue("Holding GAS mid-air should pitch nose up (angle=${sim.chassisAngle})", sim.chassisAngle > 0.15f)
-
-        // Now hold BRAKE mid-air to reverse spin and pitch nose down
-        val angleAfterGas = sim.chassisAngle
-        sim.chassisY = groundY + 9.0f
-        sim.chassisVy = 4.0f
+        assertTrue("Holding GAS on ground should visibly lift nose (angle=${sim.chassisAngle})", sim.chassisAngle > 0.14f)
         sim.gasPressed = false
         sim.brakePressed = true
-        repeat(42) { sim.stepFrame(1f / 60f, 1080f, 1920f) }
-        assertTrue("Holding BRAKE mid-air should reverse rotation nose down (omega=${sim.chassisOmega})", sim.chassisOmega < -0.5f)
-        assertTrue("Holding BRAKE mid-air should pitch nose down (before=$angleAfterGas, after=${sim.chassisAngle})", sim.chassisAngle < angleAfterGas)
+        repeat(30) { sim.stepFrame(1f / 60f, 1080f, 1920f) }
+        assertTrue("Holding BRAKE on ground should visibly dip nose down (angle=${sim.chassisAngle})", sim.chassisAngle < -0.10f)
+        sim.brakePressed = false
+
+        // Realistic normal hill jump (~2.2m above ground) — Gas must tilt nose UP visibly!
+        val groundY = sim.terrain.getSurfaceHeightOnly(sim.chassisX)
+        sim.chassisAngle = 0f
+        sim.chassisOmega = 0f
+        sim.chassisY = groundY + 2.2f
+        sim.chassisVy = 4.5f
+        sim.gasPressed = true
+        repeat(24) { sim.stepFrame(1f / 60f, 1080f, 1920f) }
+        assertTrue("Holding GAS on a normal jump should clearly pitch nose up (angle=${sim.chassisAngle})", sim.chassisAngle > 0.30f)
+
+        // Switching to BRAKE mid-air must quickly reverse rotation and pitch nose DOWN!
+        val angleAfterGas = sim.chassisAngle
+        sim.chassisY = groundY + 3.0f
+        sim.chassisVy = 4.5f
+        sim.gasPressed = false
+        sim.brakePressed = true
+        repeat(30) { sim.stepFrame(1f / 60f, 1080f, 1920f) }
+        assertTrue("Holding BRAKE mid-air should reverse rotation nose down (omega=${sim.chassisOmega})", sim.chassisOmega < -1.0f)
+        assertTrue("Holding BRAKE mid-air should clearly pitch nose down (before=$angleAfterGas, after=${sim.chassisAngle})", sim.chassisAngle < angleAfterGas - 0.25f)
 
         // Force upside-down head crash and verify inputs immediately clear
         sim.gasPressed = true

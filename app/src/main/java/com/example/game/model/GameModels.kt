@@ -77,12 +77,12 @@ enum class VehicleType(
         axleY = -0.14f,
         chassisMass = 1.35f,
         chassisInertia = 3.10f,
-        baseTorque = 18.5f,
-        baseMaxSpeed = 9.6f,
+        baseTorque = 23.5f,
+        baseMaxSpeed = 11.4f,
         baseAirTorque = 9.0f,
         baseSpringK = 52f,
         baseDamperC = 9.8f,
-        baseMudTraction = 0.44f,
+        baseMudTraction = 0.52f,
         baseFuelSeconds = 26f
     )
 }
@@ -107,16 +107,16 @@ enum class GameMap(
         id = "pahadi_ghaat",
         displayName = "Pahadi Ghaat & Quarry",
         subtitle = "Mountain Pass",
-        unlockCost = 15_000,
-        unlockMilestoneText = "Unlock for 15,000 coins",
+        unlockCost = 10_000,
+        unlockMilestoneText = "Unlock for 10,000 coins",
         highlights = "Misty waterfalls, terraced cliffs, mountain cableway, highway guardrails, boulders & wind zones"
     ),
     HIMALAYAN_RIDGE(
         id = "himalayan_ridge",
         displayName = "Himalayan Mountain Ridge",
         subtitle = "Extreme Terrain",
-        unlockCost = 30_000,
-        unlockMilestoneText = "Unlock for 30,000 coins",
+        unlockCost = 20_000,
+        unlockMilestoneText = "Unlock for 20,000 coins",
         highlights = "Alpenglow aurora skies, glacier ice layers, Tibetan prayer flags, sheer cliffs & snowfall"
     )
 }
@@ -194,16 +194,16 @@ enum class GameTask(
     UNLOCK_PAHADI(
         id = "unlock_pahadi",
         title = "Pahadi Explorer",
-        description = "Unlock Pahadi Ghaat for 15,000 coins",
-        targetValue = 15_000,
+        description = "Unlock Pahadi Ghaat for 10,000 coins",
+        targetValue = 10_000,
         unitSuffix = "",
         rewardCoins = 2000
     ),
     CONQUER_PAHADI(
         id = "conquer_pahadi",
         title = "Himalayan Gatekeeper",
-        description = "Unlock Himalayan Ridge for 30,000 coins",
-        targetValue = 30_000,
+        description = "Unlock Himalayan Ridge for 20,000 coins",
+        targetValue = 20_000,
         unitSuffix = "",
         rewardCoins = 4000
     ),

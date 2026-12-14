@@ -217,9 +217,9 @@ class TerrainSystem(
             generateFeatureAt(nextFeatureX)
             featureCounter++
             nextFeatureX += when (map) {
-                GameMap.GAON_SADAK -> 29f + (featureCounter % 3) * 9f
-                GameMap.PAHADI_GHAAT -> 31f + (featureCounter % 3) * 9f
-                GameMap.HIMALAYAN_RIDGE -> 30f + (featureCounter % 3) * 8f
+                GameMap.GAON_SADAK -> 25f + (featureCounter % 3) * 8f
+                GameMap.PAHADI_GHAAT -> 27f + (featureCounter % 3) * 8f
+                GameMap.HIMALAYAN_RIDGE -> 26f + (featureCounter % 3) * 7f
             }
         }
 
@@ -389,7 +389,7 @@ class TerrainSystem(
             if (!b.triggered && vehicleX >= b.triggerX) {
                 b.triggered = true
                 b.active = true
-                b.vx = -6.5f
+                b.vx = -7.4f
             }
             if (b.active) {
                 if (abs(b.x - vehicleX) > 75f) {
@@ -419,42 +419,42 @@ class TerrainSystem(
      */
     fun rawBaseTerrain(x: Float): Float {
         if (x <= 0f) return 0f
-        // Brief flat start zone for first 14m, then smoothly ramps into medium-challenging hills!
-        val introBlend = ((x - 8f) / 18f).coerceIn(0f, 1f)
-        // Escalating medium-to-hard challenge multiplier (reaches ~2.45x on deep runs!)
-        val difficulty = 1.08f + min(1.38f, x / 620f)
+        // Brief flat start zone, then ramps quickly into challenging rolling hills & steep climbs!
+        val introBlend = ((x - 7f) / 16f).coerceIn(0f, 1f)
+        // Escalating medium-to-hard challenge multiplier (builds steadily on deeper runs)
+        val difficulty = 1.16f + min(1.58f, x / 520f)
 
         return when (map) {
             GameMap.GAON_SADAK -> {
-                val bigHills = sin(x * 0.066f) * 2.25f * difficulty
-                val sharpCrests = sin(x * 0.165f + 0.9f) * 0.90f * difficulty
-                val valleyWaves = cos(x * 0.032f - 0.6f) * 2.65f * difficulty
-                val bumpyRuts = sin(x * 0.38f) * 0.22f * min(1.45f, difficulty)
-                val challengeHillPhase = sin(x * 0.062f - 1.2f)
-                val steepPeak = if (challengeHillPhase > 0.36f) {
-                    val u = (challengeHillPhase - 0.36f) / 0.64f
-                    u * u * 2.35f * min(1.48f, difficulty)
+                val bigHills = sin(x * 0.068f) * 2.55f * difficulty
+                val sharpCrests = sin(x * 0.172f + 0.9f) * 1.08f * difficulty
+                val valleyWaves = cos(x * 0.033f - 0.6f) * 2.95f * difficulty
+                val bumpyRuts = sin(x * 0.39f) * 0.27f * min(1.50f, difficulty)
+                val challengeHillPhase = sin(x * 0.065f - 1.2f)
+                val steepPeak = if (challengeHillPhase > 0.30f) {
+                    val u = (challengeHillPhase - 0.30f) / 0.70f
+                    u * u * 2.80f * min(1.55f, difficulty)
                 } else 0f
 
                 introBlend * (bigHills + sharpCrests + valleyWaves + bumpyRuts + steepPeak)
             }
             GameMap.PAHADI_GHAAT -> {
-                val netClimb = x * 0.068f
-                val majorPeaks = sin(x * 0.072f) * 3.05f * difficulty
-                val jaggedCrags = sin(x * 0.178f + 0.5f) * 1.42f * difficulty
-                val rockBumps = cos(x * 0.40f + 1.8f) * 0.36f * min(1.50f, difficulty)
-                val chasmDrop = sin(x * 0.028f) * 4.0f
-                val ledge = sin(x * 0.115f) * cos(x * 0.23f) * 1.15f * difficulty
+                val netClimb = x * 0.080f
+                val majorPeaks = sin(x * 0.074f) * 3.45f * difficulty
+                val jaggedCrags = sin(x * 0.184f + 0.5f) * 1.65f * difficulty
+                val rockBumps = cos(x * 0.41f + 1.8f) * 0.42f * min(1.55f, difficulty)
+                val chasmDrop = sin(x * 0.029f) * 4.5f
+                val ledge = sin(x * 0.118f) * cos(x * 0.24f) * 1.38f * difficulty
                 introBlend * (netClimb + majorPeaks + jaggedCrags + rockBumps + chasmDrop + ledge)
             }
             GameMap.HIMALAYAN_RIDGE -> {
                 // High-altitude extreme terrain: sharp twin-ridge climbs, rocky ledges & glacial plunges!
-                val alpineAscent = x * 0.082f
-                val summitWaves = sin(x * 0.062f + 0.4f) * 3.45f * difficulty
-                val sharpRidges = cos(x * 0.175f - 0.7f) * 1.56f * difficulty
-                val screeBumps = sin(x * 0.42f + 1.1f) * 0.40f * min(1.55f, difficulty)
-                val glacierDip = cos(x * 0.030f) * 4.2f
-                val rockStep = sin(x * 0.130f) * sin(x * 0.26f) * 1.35f * difficulty
+                val alpineAscent = x * 0.096f
+                val summitWaves = sin(x * 0.064f + 0.4f) * 3.90f * difficulty
+                val sharpRidges = cos(x * 0.180f - 0.7f) * 1.82f * difficulty
+                val screeBumps = sin(x * 0.43f + 1.1f) * 0.46f * min(1.60f, difficulty)
+                val glacierDip = cos(x * 0.031f) * 4.8f
+                val rockStep = sin(x * 0.135f) * sin(x * 0.27f) * 1.60f * difficulty
                 introBlend * (alpineAscent + summitWaves + sharpRidges + screeBumps + glacierDip + rockStep)
             }
         }

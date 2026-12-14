@@ -473,8 +473,8 @@
 
   const MAPS = [
     { id: "gaon_sadak", name: "Gaon Bazaar & Steep Hills", short: "Village", sub: "Village Road", cost: 0, banner: "linear-gradient(90deg,#FF7B25,#FFC15E,#6BB33B)" },
-    { id: "pahadi_ghaat", name: "Pahadi Ghaat & Quarry", short: "Ghaat Pass", sub: "Mountain Pass", cost: 15000, banner: "linear-gradient(90deg,#1F3B57,#4E8098,#2F6658)" },
-    { id: "himalayan_ridge", name: "Himalayan Mountain Ridge", short: "Himalayan", sub: "Extreme Terrain", cost: 30000, banner: "linear-gradient(90deg,#0E1F33,#3E7CB1,#EAF6FF)" }
+    { id: "pahadi_ghaat", name: "Pahadi Ghaat & Quarry", short: "Ghaat Pass", sub: "Mountain Pass", cost: 10000, banner: "linear-gradient(90deg,#1F3B57,#4E8098,#2F6658)" },
+    { id: "himalayan_ridge", name: "Himalayan Mountain Ridge", short: "Himalayan", sub: "Extreme Terrain", cost: 20000, banner: "linear-gradient(90deg,#0E1F33,#3E7CB1,#EAF6FF)" }
   ];
 
   const MODES = [
@@ -495,8 +495,8 @@
 
   const TASKS = [
     { id: "village_warmup", title: "Village Warm-Up", desc: "Reach 400m on Village Road", target: 400, suf: "m", reward: 500, val: p => p.best.gaon_sadak },
-    { id: "unlock_pahadi", title: "Pahadi Explorer", desc: "Unlock Pahadi Ghaat for 15,000 coins", target: 15000, suf: "", reward: 2000, val: p => (p.unlockedMaps || []).includes("pahadi_ghaat") ? 15000 : Math.min(p.coins, 14999) },
-    { id: "conquer_pahadi", title: "Himalayan Gatekeeper", desc: "Unlock Himalayan Ridge for 30,000 coins", target: 30000, suf: "", reward: 4000, val: p => (p.unlockedMaps || []).includes("himalayan_ridge") ? 30000 : Math.min(p.coins, 29999) },
+    { id: "unlock_pahadi", title: "Pahadi Explorer", desc: "Unlock Pahadi Ghaat for 10,000 coins", target: 10000, suf: "", reward: 2000, val: p => (p.unlockedMaps || []).includes("pahadi_ghaat") ? 10000 : Math.min(p.coins, 9999) },
+    { id: "conquer_pahadi", title: "Himalayan Gatekeeper", desc: "Unlock Himalayan Ridge for 20,000 coins", target: 20000, suf: "", reward: 4000, val: p => (p.unlockedMaps || []).includes("himalayan_ridge") ? 20000 : Math.min(p.coins, 19999) },
     { id: "himalayan_hero", title: "Himalayan Hero", desc: "Climb 1,000m on Himalayan Ridge", target: 1000, suf: "m", reward: 3500, val: p => p.best.himalayan_ridge },
     { id: "stunt_rookie", title: "First Perfect Flip", desc: "Land 1 Perfect Flip in mid-air", target: 1, suf: "", reward: 450, val: p => p.totalFlips },
     { id: "flip_master", title: "Stunt Master", desc: "Land 5 total Perfect Flips", target: 5, suf: "", reward: 1400, val: p => p.totalFlips },
@@ -760,16 +760,21 @@
   function groundHeight(mapId, x) {
     if (x < 6) return 0;
     const d = x - 6;
-    const ramp = Math.min(1, d / 44);
-    // Natural rural bumps & valley undulation
-    const bump = Math.sin(d * 0.62) * 0.16 * Math.max(0, Math.sin(d * 0.08));
+    const ramp = Math.min(1, d / 36);
+    const diff = 1.12 + Math.min(0.95, d / 480);
+    // Natural rural bumps, sharp crests & escalating hills
+    const bump = Math.sin(d * 0.64) * 0.22 * Math.max(0, Math.sin(d * 0.085));
+    const steepPhase = Math.sin(d * 0.068 - 1.1);
+    const steepPeak = steepPhase > 0.34 ? Math.pow((steepPhase - 0.34) / 0.66, 2) * 1.45 * Math.min(1.5, diff) : 0;
     if (mapId === "gaon_sadak") {
-      return ramp * (Math.sin(d * 0.112) * 1.42 + Math.sin(d * 0.24) * 0.62 + Math.cos(d * 0.052) * 1.05 + bump + d * 0.028);
+      return ramp * ((Math.sin(d * 0.118) * 1.65 + Math.sin(d * 0.255) * 0.78 + Math.cos(d * 0.055) * 1.24) * diff + bump + steepPeak + d * 0.036);
     }
     if (mapId === "pahadi_ghaat") {
-      return ramp * (Math.sin(d * 0.128) * 1.82 + Math.sin(d * 0.275) * 0.82 + Math.cos(d * 0.060) * 1.32 + bump * 1.2 + d * 0.044);
+      const ledge = Math.sin(d * 0.125) * Math.cos(d * 0.24) * 0.72 * diff;
+      return ramp * ((Math.sin(d * 0.132) * 2.08 + Math.sin(d * 0.285) * 0.98 + Math.cos(d * 0.062) * 1.52) * diff + bump * 1.25 + steepPeak * 1.15 + ledge + d * 0.054);
     }
-    return ramp * (Math.sin(d * 0.142) * 2.15 + Math.sin(d * 0.305) * 0.96 + Math.cos(d * 0.066) * 1.50 + bump * 1.35 + d * 0.058);
+    const rockStep = Math.sin(d * 0.138) * Math.sin(d * 0.27) * 0.92 * diff;
+    return ramp * ((Math.sin(d * 0.146) * 2.45 + Math.sin(d * 0.315) * 1.14 + Math.cos(d * 0.068) * 1.72) * diff + bump * 1.4 + steepPeak * 1.3 + rockStep + d * 0.070);
   }
 
   function spawnWorldPopup(x, y, text, color = "#FFD166") {
@@ -826,11 +831,11 @@
     }
 
     const up = progress.upgrades;
-    // Balanced hill-climb torque (climbs smoothly without frustrating stalls; scales strongly with upgrades!)
-    const torque = 20.5 * (1 + 0.21 * (up.engine - 1));
-    const maxSpeed = 10.2 * (1 + 0.17 * (up.engine - 1));
-    const brakePower = 27.5 * (1 + 0.16 * (up.brakes - 1));
-    const grip = Math.min(0.98, 0.50 + 0.055 * (up.tires - 1));
+    // Lively default hill-climb power right from Lv 1, scaling strongly with upgrades!
+    const torque = 25.5 * (1 + 0.18 * (up.engine - 1));
+    const maxSpeed = 12.2 * (1 + 0.15 * (up.engine - 1));
+    const brakePower = 28.5 * (1 + 0.16 * (up.brakes - 1));
+    const grip = Math.min(0.98, 0.58 + 0.048 * (up.tires - 1));
     const stabGain = 1 + 0.14 * (up.suspension - 1);
 
     const rearX = sim.x - Math.cos(sim.angle) * 1.25;
@@ -895,25 +900,39 @@
       sim.vx *= Math.pow(rollingDrag, dt * 60);
       sim.vx = Math.max(-7.5, Math.min(maxSpeed * (sim.nitroLeft > 0 ? 1.38 : 1.0), sim.vx));
 
-      // Stable suspension alignment + authentic Hill Climb Racing Gas/Brake pitch balance
+      // Natural suspension alignment + visible Hill Climb Racing Gas (wheelie) & Brake (nose-down) tilt!
       const angleErr = Math.atan2(Math.sin(slopeAngle - sim.angle), Math.cos(slopeAngle - sim.angle));
-      sim.omega += (angleErr * 28 * stabGain - sim.omega * 9.5 * stabGain) * dt;
-      if (sim.gas && hasFuel) sim.omega += 1.65 * dt;
-      if (sim.brake) sim.omega -= 1.85 * dt;
+      const relPitch = Math.atan2(Math.sin(sim.angle - slopeAngle), Math.cos(sim.angle - slopeAngle));
+      const stiff = (sim.gas || sim.brake) ? 14.0 : 20.0;
+      sim.omega += (angleErr * stiff * Math.min(1.4, stabGain) - sim.omega * 7.2 * Math.min(1.3, stabGain)) * dt;
+      if (sim.gas && hasFuel) {
+        const wheelieRoom = Math.max(0, Math.min(1, (0.48 - relPitch) / 0.48));
+        sim.omega += 8.4 * wheelieRoom * dt;
+        if (relPitch > 0.50) sim.omega -= (relPitch - 0.50) * 24 * dt;
+      }
+      if (sim.brake) {
+        const dipRoom = Math.max(0, Math.min(1, (0.44 + relPitch) / 0.44));
+        sim.omega -= 8.8 * dipRoom * dt;
+        if (relPitch < -0.46) sim.omega += (-0.46 - relPitch) * 24 * dt;
+      }
 
-      // Natural launch off crests at speed
-      const nextGroundY = groundHeight(sim.map, sim.x + sim.vx * dt) + 0.88;
-      const slopeVy = (nextGroundY - targetY) / Math.max(dt, 0.008);
-      sim.vy = Math.max(slopeVy, sim.vy);
+      // Clean launch off real hill crests (compares center ground slope so crests launch smoothly without flat-ground micro-hops)
+      const curCenterG = groundHeight(sim.map, sim.x);
+      const nextCenterG = groundHeight(sim.map, sim.x + sim.vx * dt);
+      const slopeVy = (nextCenterG - curCenterG) / Math.max(dt, 0.008);
+      if (sim.vy < slopeVy) {
+        sim.vy = slopeVy;
+      }
     } else {
       sim.airTime += dt;
-      sim.vy -= 14.6 * dt;
-      // Authentic Hill Climb Racing mid-air pitch: GAS tilts nose UP (backflip), BRAKE tilts nose DOWN (frontflip)
+      sim.vy -= 14.2 * dt;
+      // Authentic Hill Climb Racing mid-air tilt: GAS tilts nose UP (backflip), BRAKE tilts nose DOWN (frontflip)
       let pitchDrive = 0;
-      if (sim.gas) pitchDrive += (sim.omega < 0 ? 8.8 : 6.4);
-      if (sim.brake) pitchDrive -= (sim.omega > 0 ? 8.8 : 6.6);
+      if (sim.gas) pitchDrive += (sim.omega < 0 ? 22.0 : 13.5);
+      if (sim.brake) pitchDrive -= (sim.omega > 0 ? 22.0 : 13.8);
       sim.omega += pitchDrive * dt;
-      sim.omega = Math.max(-6.8, Math.min(6.8, sim.omega * Math.pow(0.962, dt * 60)));
+      const airDamp = (sim.gas || sim.brake) ? 0.985 : 0.962;
+      sim.omega = Math.max(-7.5, Math.min(7.5, sim.omega * Math.pow(airDamp, dt * 60)));
       sim.flipAccum += sim.omega * dt;
     }
 

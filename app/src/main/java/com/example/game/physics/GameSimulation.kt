@@ -228,15 +228,15 @@ class GameSimulation(
     private val sampleProbe = TerrainSample()
     private val rng = Random(42)
 
-    // Upgraded HCR Car physics parameters: starts truly low-power at Lv 1 and scales dramatically to Lv 10!
-    private val engineTorque: Float = vehicle.baseTorque * (1f + 0.21f * (upgrades.engine - 1))
-    private val maxForwardSpeed: Float = vehicle.baseMaxSpeed * (1f + 0.17f * (upgrades.engine - 1))
+    // Upgraded HCR Car physics parameters: lively punchy power at Lv 1 that scales strongly to Lv 10!
+    private val engineTorque: Float = vehicle.baseTorque * (1f + 0.18f * (upgrades.engine - 1))
+    private val maxForwardSpeed: Float = vehicle.baseMaxSpeed * (1f + 0.15f * (upgrades.engine - 1))
     private val brakePowerMultiplier: Float = 1f + 0.16f * (upgrades.brakes - 1)
     private val springK: Float = vehicle.baseSpringK * (1f + 0.105f * (upgrades.suspension - 1))
     private val damperC: Float = vehicle.baseDamperC * (1f + 0.14f * (upgrades.suspension - 1))
-    private val tireGripBonus: Float = 0.85f + 0.12f * (upgrades.tires - 1)
+    private val tireGripBonus: Float = 0.92f + 0.11f * (upgrades.tires - 1)
     private val mudTractionFactor: Float =
-        (vehicle.baseMudTraction + 0.059f * (upgrades.tires - 1)).coerceAtMost(0.97f)
+        (vehicle.baseMudTraction + 0.050f * (upgrades.tires - 1)).coerceAtMost(0.97f)
     private val airTorque: Float = vehicle.baseAirTorque * (1f + 0.05f * (upgrades.suspension - 1))
 
     init {
@@ -459,24 +459,39 @@ class GameSimulation(
         fy += frontRes.fy
         torque += frontRes.torque
 
-        // Aerodynamic drag & altitude-aware stabilization so normal hills stay planted while big jumps still allow flips!
+        // Aerodynamic drag & authentic Hill Climb Racing pitch/tilt control via GAS (Nose Up) and BRAKE (Nose Down)
         val airborne = !rearGrounded && !frontGrounded
         val altitudeAboveGround = (chassisY - sampleChassis.height).coerceAtLeast(0f)
         val groundAngle = atan2(-sampleChassis.normalX, sampleChassis.normalY)
         val angleErr = atan2(sin(chassisAngle - groundAngle), cos(chassisAngle - groundAngle))
-        val bigAirFactor = if (airborne) ((altitudeAboveGround - 2.6f) / 2.0f).coerceIn(0f, 1f) else 0f
+        val bigAirFactor = if (airborne) ((altitudeAboveGround - 1.6f) / 1.8f).coerceIn(0f, 1f) else 0f
 
-        fx -= chassisVx * (if (airborne) 0.08f else 0.14f)
+        fx -= chassisVx * (if (airborne) 0.06f else 0.14f)
         fy -= chassisVy * 0.08f
 
         if (!airborne) {
-            // Balanced ground stability: keeps hill climbs planted while Brake/Gas subtly shift pitch over crests
-            torque -= chassisOmega * 7.0f
-            torque -= sin(angleErr) * 16.5f
-            if (rearGrounded && !frontGrounded && angleErr > 0.16f) {
-                torque -= 4.8f
+            // Natural suspension-driven ground balance so wheelies & nose dips visibly respond to GAS and BRAKE!
+            val oneWheelOnly = rearGrounded != frontGrounded
+            torque -= chassisOmega * (if (oneWheelOnly) 3.4f else 4.8f)
+            torque -= sin(angleErr) * (if (oneWheelOnly) 2.2f else 3.2f)
+
+            // GAS lifts the front nose into a lively HCR wheelie (~14-24°), soft-capped so uphill climbs stay controllable
+            if (gasPressed && canDrive) {
+                val wheelieAuthority = ((0.52f - angleErr) / 0.52f).coerceIn(0f, 1f)
+                torque += (22.0f + 6.5f * (upgrades.engine - 1) / 9f) * wheelieAuthority
+                if (angleErr > 0.54f) {
+                    torque -= (angleErr - 0.54f) * 28f
+                }
             }
-            if (brakePressed) torque -= 1.8f
+            // BRAKE clearly dips the nose down & plants the front wheels on steep crests
+            if (brakePressed) {
+                val noseDownAuthority = ((0.50f + angleErr) / 0.50f).coerceIn(0.15f, 1f)
+                torque -= (24.0f * brakePowerMultiplier.coerceAtMost(1.35f)) * noseDownAuthority
+                if (angleErr < -0.52f) {
+                    torque += (-0.52f - angleErr) * 24f
+                }
+            }
+
             // Controllable downhill speed damping so steep descents remain fun and manageable
             val slopeDownhill = sin(groundAngle) < -0.14f
             if (slopeDownhill && chassisVx > maxForwardSpeed * 0.86f && !nitroActive) {
@@ -484,23 +499,25 @@ class GameSimulation(
                 fx -= excess * vehicle.chassisMass * 2.1f
             }
         } else {
-            // Authentic Hill Climb Racing air control: GAS pitches nose UP (backflip), BRAKE pitches nose DOWN (frontflip)
-            val hopFactor = ((altitudeAboveGround - 0.55f) / 2.2f).coerceIn(0f, 1f)
-            val airDamping = 2.25f - 1.55f * bigAirFactor
+            // Authentic Hill Climb Racing mid-air pitch control on EVERY jump:
+            // GAS tilts nose UP (backflip), BRAKE tilts nose DOWN (frontflip) with snappy counter-spin reversal!
+            val activeAirInput = gasPressed || brakePressed
+            val airDamping = if (activeAirInput) 0.85f else 2.2f
             torque -= chassisOmega * airDamping
-            val airCtrlScale = 0.28f + 0.36f * hopFactor + 0.36f * bigAirFactor
+
+            val liftFactor = ((altitudeAboveGround - 0.05f) / 0.65f).coerceIn(0.65f, 1f)
+            val effectiveAirTorque = airTorque * (3.6f + 1.0f * bigAirFactor) * liftFactor
             if (gasPressed) {
-                val counterBoost = if (chassisOmega < 0f) 1.45f else 1.0f
-                torque += airTorque * airCtrlScale * counterBoost
+                val counterBoost = if (chassisOmega < 0f) 2.15f else 1.0f
+                torque += effectiveAirTorque * counterBoost
             }
             if (brakePressed) {
-                val counterBoost = if (chassisOmega > 0f) 1.45f else 1.0f
-                torque -= airTorque * airCtrlScale * counterBoost
+                val counterBoost = if (chassisOmega > 0f) 2.15f else 1.0f
+                torque -= effectiveAirTorque * counterBoost
             }
-            if (bigAirFactor < 0.34f) {
-                torque -= sin(angleErr) * (6.6f * (1f - bigAirFactor))
-            } else if (!gasPressed && !brakePressed) {
-                torque -= sin(chassisAngle) * 1.8f
+            // Only apply subtle stabilization when player is NOT pressing either pedal
+            if (!activeAirInput) {
+                torque -= sin(angleErr) * (if (bigAirFactor < 0.25f) 2.4f else 1.1f)
             }
         }
 
@@ -512,7 +529,7 @@ class GameSimulation(
         chassisVy = (chassisVy + ay * dt).coerceIn(-28f, 24f)
         chassisX = max(2.2f, chassisX + chassisVx * dt)
         chassisY += chassisVy * dt
-        val maxOmega = 3.6f + 3.0f * bigAirFactor
+        val maxOmega = if (airborne) (6.2f + 1.6f * bigAirFactor) else 4.6f
         chassisOmega = (chassisOmega + (torque / vehicle.chassisInertia) * dt).coerceIn(-maxOmega, maxOmega)
         chassisAngle += chassisOmega * dt
 
