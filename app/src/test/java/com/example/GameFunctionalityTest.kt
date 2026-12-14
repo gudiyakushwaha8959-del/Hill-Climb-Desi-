@@ -411,4 +411,43 @@ class GameFunctionalityTest {
         assertEquals(GraphicsQuality.ULTRA, ultraProgress.graphicsQuality)
         assertEquals("ULTRA", ultraProgress.graphicsQuality.shortLabel)
     }
+
+    @Test
+    fun `gas and brake pedals tilt vehicle mid-air like hill climb racing and crash clears inputs`() {
+        val sim = GameSimulation(
+            vehicle = VehicleType.DESI_CAR,
+            map = GameMap.GAON_SADAK,
+            mode = GameMode.ENDLESS,
+            upgrades = VehicleUpgrades(),
+            initialBestMeters = 0,
+            basePlayerCoins = 0,
+            audioCallback = RecordingAudioCallback()
+        )
+        val groundY = sim.terrain.getSurfaceHeightOnly(sim.chassisX)
+        sim.chassisY = groundY + 8.0f
+        sim.chassisVy = 4.0f
+        sim.gasPressed = true
+        repeat(24) { sim.stepFrame(1f / 60f, 1080f, 1920f) }
+        assertTrue("Holding GAS mid-air should pitch nose up (angle=${sim.chassisAngle})", sim.chassisAngle > 0.15f)
+
+        // Now hold BRAKE mid-air to reverse spin and pitch nose down
+        val angleAfterGas = sim.chassisAngle
+        sim.chassisY = groundY + 9.0f
+        sim.chassisVy = 4.0f
+        sim.gasPressed = false
+        sim.brakePressed = true
+        repeat(42) { sim.stepFrame(1f / 60f, 1080f, 1920f) }
+        assertTrue("Holding BRAKE mid-air should reverse rotation nose down (omega=${sim.chassisOmega})", sim.chassisOmega < -0.5f)
+        assertTrue("Holding BRAKE mid-air should pitch nose down (before=$angleAfterGas, after=${sim.chassisAngle})", sim.chassisAngle < angleAfterGas)
+
+        // Force upside-down head crash and verify inputs immediately clear
+        sim.gasPressed = true
+        sim.chassisAngle = PI.toFloat()
+        sim.chassisY = groundY + 0.50f
+        sim.chassisVy = -3.0f
+        repeat(30) { sim.stepFrame(1f / 60f, 1080f, 1920f) }
+        assertEquals(RunEndReason.CRASHED, sim.endReason)
+        assertFalse("Gas should clear immediately on crash", sim.gasPressed)
+        assertFalse("Brake should clear immediately on crash", sim.brakePressed)
+    }
 }

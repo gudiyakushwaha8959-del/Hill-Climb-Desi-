@@ -114,8 +114,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             val sim = currentSimulation
             if (sim != null && sim.endReason == RunEndReason.NONE && !sim.isPaused) {
                 sim.isPaused = true
-                sim.gasPressed = false
-                sim.brakePressed = false
+                sim.clearInputs()
                 _hudSnapshot.value = sim.snapshotHud()
             }
         }
@@ -125,8 +124,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun closeSettings() {
         audioEngine.playUiClick()
         _showSettings.value = false
+        val sim = currentSimulation
         if (isLobbyScreen(_screen.value)) {
             audioEngine.startLobbyMusic(restart = false)
+        } else if (_screen.value == AppScreen.PLAYING && sim != null && !sim.isPaused && sim.endReason == RunEndReason.NONE) {
+            audioEngine.startGameplayMusic(restart = false)
         }
     }
 
@@ -223,6 +225,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun retryRun() {
+        audioEngine.stopEngineLoop()
+        audioEngine.stopGameplayMusic(resetToStart = true)
         audioEngine.stopLobbyMusic(resetToStart = false)
         audioEngine.playUiClick()
         createNewSimulation()
@@ -342,8 +346,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         if (sim.endReason != RunEndReason.NONE) return
         sim.isPaused = paused
         if (paused) {
-            sim.gasPressed = false
-            sim.brakePressed = false
+            sim.clearInputs()
             audioEngine.stopEngineLoop()
             audioEngine.stopGameplayMusic(resetToStart = false)
         } else if (_screen.value == AppScreen.PLAYING && !_showSettings.value) {

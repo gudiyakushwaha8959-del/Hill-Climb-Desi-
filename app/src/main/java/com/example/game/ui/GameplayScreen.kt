@@ -17,6 +17,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -43,6 +44,8 @@ import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocalGasStation
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.MusicOff
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
@@ -117,6 +120,7 @@ fun GameplayScreen(
     onRetry: () -> Unit,
     onOpenGarage: () -> Unit,
     onGoHome: () -> Unit,
+    onToggleMusic: () -> Unit,
     onToggleSound: () -> Unit
 ) {
     BackHandler {
@@ -132,6 +136,15 @@ fun GameplayScreen(
     var brakeDown by remember(simulationVersion) { mutableStateOf(false) }
     var gasDown by remember(simulationVersion) { mutableStateOf(false) }
     var hornDown by remember(simulationVersion) { mutableStateOf(false) }
+
+    LaunchedEffect(simulationVersion, hud.isPaused, hud.runSummary != null) {
+        if (hud.isPaused || hud.runSummary != null) {
+            brakeDown = false
+            gasDown = false
+            hornDown = false
+            simulation.clearInputs()
+        }
+    }
 
     // Locked 60 FPS frame loop driving physics simulation & HUD sync
     LaunchedEffect(simulation, simulationVersion) {
@@ -181,13 +194,19 @@ fun GameplayScreen(
             }
         }
 
-        // 2. Minimalist Landscape In-Game HUD Layer
-        Box(
+        // 2. Responsive Landscape In-Game HUD & Multi-Touch Controls Layer
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .safeDrawingPadding()
-                .padding(horizontal = 14.dp, vertical = 8.dp)
+                .padding(horizontal = 12.dp, vertical = 8.dp)
         ) {
+            val isCompactScreen = maxWidth < 680.dp || maxHeight < 360.dp
+            val pedalWidth = if (isCompactScreen) 108.dp else 124.dp
+            val pedalHeight = if (isCompactScreen) 74.dp else 84.dp
+            val hornSize = if (isCompactScreen) 62.dp else 70.dp
+            val fuelBarWidth = if (isCompactScreen) 120.dp else 144.dp
+
             // Top-Left: Fuel Bar & Distance/Best side-by-side in a sleek horizontal bar
             Column(
                 modifier = Modifier.align(Alignment.TopStart),
@@ -206,7 +225,7 @@ fun GameplayScreen(
                         shape = RoundedCornerShape(14.dp),
                         color = DeepDusk.copy(alpha = 0.80f),
                         modifier = Modifier
-                            .width(144.dp)
+                            .width(fuelBarWidth)
                             .border(
                                 width = 2.dp,
                                 color = if (hud.isLowFuel) FuelDanger.copy(alpha = lowFuelFlash) else Color(0xFF6B5A4E),
@@ -289,13 +308,55 @@ fun GameplayScreen(
                 }
             }
 
-            // Top-Right: Live Golden Coin Counter + Settings & Pause in one horizontal row
+            // Top-Right: Live Golden Coin Counter + Quick Music/SFX Toggles + Settings & Pause
             Row(
                 modifier = Modifier.align(Alignment.TopEnd),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 CoinBalancePill(coins = hud.totalDisplayCoins)
+
+                IconButton(
+                    onClick = onToggleMusic,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(DeepDusk.copy(alpha = 0.82f))
+                        .border(
+                            2.dp,
+                            if (progress.musicEnabled) MarigoldGold else Color(0xFF7D6B5D),
+                            CircleShape
+                        )
+                        .testTag("gameplay_music_button")
+                ) {
+                    Icon(
+                        imageVector = if (progress.musicEnabled) Icons.Default.MusicNote else Icons.Default.MusicOff,
+                        contentDescription = if (progress.musicEnabled) "Mute music" else "Unmute music",
+                        tint = if (progress.musicEnabled) MarigoldGold else WarmSand,
+                        modifier = Modifier.size(21.dp)
+                    )
+                }
+
+                IconButton(
+                    onClick = onToggleSound,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(DeepDusk.copy(alpha = 0.82f))
+                        .border(
+                            2.dp,
+                            if (progress.soundEnabled) MarigoldGold else Color(0xFF7D6B5D),
+                            CircleShape
+                        )
+                        .testTag("gameplay_sfx_button")
+                ) {
+                    Icon(
+                        imageVector = if (progress.soundEnabled) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
+                        contentDescription = if (progress.soundEnabled) "Mute sound effects" else "Unmute sound effects",
+                        tint = if (progress.soundEnabled) MarigoldGold else WarmSand,
+                        modifier = Modifier.size(21.dp)
+                    )
+                }
 
                 IconButton(
                     onClick = onOpenSettings,
@@ -418,31 +479,17 @@ fun GameplayScreen(
                 }
             }
 
-            // Center-Right: HORN / NITRO BOOST Button (PRD 3.1)
+            // Authentic Hill Climb Racing Multi-Touch Controls: BRAKE (Nose Down) & GAS (Nose Up) + Horn/Nitro
             if (hud.runSummary == null && !hud.isPaused) {
-                HornNitroButton(
-                    resetKey = simulationVersion,
-                    boostFraction = hud.boostFraction,
-                    isNitroActive = hud.isNitroActive,
-                    isPressed = hornDown,
-                    onPressChanged = { down ->
-                        val risingEdge = down && !hornDown
-                        hornDown = down
-                        simulation.hornPressed = down
-                        if (risingEdge) simulation.triggerHornOrNitro()
-                    },
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(bottom = 8.dp, end = 138.dp)
-                )
-
-                // Bottom-Left: BRAKE / NOSE DOWN Pedal (Zero-delay multi-touch, 92% squash)
+                // Bottom-Left: BRAKE / NOSE DOWN Pedal
                 DrivePedalButton(
                     resetKey = simulationVersion,
                     label = stringResource(R.string.label_brake),
                     subLabel = "NOSE DOWN",
                     accentColor = TractorCrimson,
                     isPressed = brakeDown,
+                    widthDp = pedalWidth,
+                    heightDp = pedalHeight,
                     onPressChanged = { down ->
                         brakeDown = down
                         simulation.brakePressed = down
@@ -452,21 +499,41 @@ fun GameplayScreen(
                         .testTag("brake_pedal")
                 )
 
-                // Bottom-Right: GAS / NOSE UP Pedal (Zero-delay multi-touch, 92% squash)
-                DrivePedalButton(
-                    resetKey = simulationVersion,
-                    label = stringResource(R.string.label_gas),
-                    subLabel = "NOSE UP",
-                    accentColor = AutoEmerald,
-                    isPressed = gasDown,
-                    onPressChanged = { down ->
-                        gasDown = down
-                        simulation.gasPressed = down
-                    },
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .testTag("gas_pedal")
-                )
+                // Bottom-Right: HORN / NITRO + GAS / NOSE UP Pedal
+                Row(
+                    modifier = Modifier.align(Alignment.BottomEnd),
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    HornNitroButton(
+                        resetKey = simulationVersion,
+                        boostFraction = hud.boostFraction,
+                        isNitroActive = hud.isNitroActive,
+                        isPressed = hornDown,
+                        sizeDp = hornSize,
+                        onPressChanged = { down ->
+                            val risingEdge = down && !hornDown
+                            hornDown = down
+                            simulation.hornPressed = down
+                            if (risingEdge) simulation.triggerHornOrNitro()
+                        }
+                    )
+
+                    DrivePedalButton(
+                        resetKey = simulationVersion,
+                        label = stringResource(R.string.label_gas),
+                        subLabel = "NOSE UP",
+                        accentColor = AutoEmerald,
+                        isPressed = gasDown,
+                        widthDp = pedalWidth,
+                        heightDp = pedalHeight,
+                        onPressChanged = { down ->
+                            gasDown = down
+                            simulation.gasPressed = down
+                        },
+                        modifier = Modifier.testTag("gas_pedal")
+                    )
+                }
             }
         }
 
@@ -521,11 +588,12 @@ private fun DrivePedalButton(
     subLabel: String,
     accentColor: Color,
     isPressed: Boolean,
+    widthDp: androidx.compose.ui.unit.Dp = 122.dp,
+    heightDp: androidx.compose.ui.unit.Dp = 82.dp,
     onPressChanged: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val latestOnPressChanged by androidx.compose.runtime.rememberUpdatedState(onPressChanged)
-    // PRD 3.1: 92% scale on press with zero-delay pointer registration!
     val scale by animateFloatAsState(
         targetValue = if (isPressed) 0.92f else 1.0f,
         animationSpec = spring(stiffness = 1200f),
@@ -535,7 +603,7 @@ private fun DrivePedalButton(
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .size(width = 124.dp, height = 84.dp)
+            .size(width = widthDp, height = heightDp)
             .scale(scale)
             .clip(RoundedCornerShape(18.dp))
             .background(
@@ -564,26 +632,25 @@ private fun DrivePedalButton(
             }
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            // Metallic pedal grip grooves
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 repeat(4) {
                     Box(
                         modifier = Modifier
-                            .size(width = 14.dp, height = 4.dp)
+                            .size(width = 12.dp, height = 4.dp)
                             .clip(RoundedCornerShape(2.dp))
                             .background(Color.White.copy(alpha = if (isPressed) 0.75f else 0.28f))
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = label,
-                style = MaterialTheme.typography.headlineMedium.copy(fontSize = 18.sp),
+                style = MaterialTheme.typography.headlineMedium.copy(fontSize = 17.sp),
                 color = CreamPaper
             )
             Text(
                 text = subLabel,
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
                 color = if (isPressed) Color.White else WarmSand
             )
         }
@@ -596,6 +663,7 @@ private fun HornNitroButton(
     boostFraction: Float,
     isNitroActive: Boolean,
     isPressed: Boolean,
+    sizeDp: androidx.compose.ui.unit.Dp = 68.dp,
     onPressChanged: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -610,7 +678,7 @@ private fun HornNitroButton(
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .size(72.dp)
+            .size(sizeDp)
             .scale(scale)
             .clip(CircleShape)
             .background(

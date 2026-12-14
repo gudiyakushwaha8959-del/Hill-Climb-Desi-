@@ -144,25 +144,47 @@
   .seg-row{display:flex;gap:3px;margin-top:5px}
   .seg{flex:1;height:6px;border-radius:3px;background:#4A3E36}.seg.on{background:var(--saffron)}
 
-  /* Gameplay HUD */
+  /* Gameplay HUD & Responsive Mobile Touch Controls */
   #hudPlay{position:fixed;inset:0;pointer-events:none;z-index:15}
   #hudPlay>*{pointer-events:auto}
-  .hud-top{position:fixed;top:10px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+  .hud-top{
+    position:fixed;top:max(8px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));
+    right:max(10px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:flex-start;
+    gap:8px;pointer-events:none;flex-wrap:nowrap;
+  }
   .hud-top>*{pointer-events:auto}
-  .hud-fuel{background:rgba(22,17,14,.84);border:2px solid #6B5A4E;border-radius:13px;padding:6px 10px;min-width:152px}
-  .fuel-track{height:11px;background:#332924;border-radius:6px;overflow:hidden;margin-top:3px}
-  .fuel-fill{height:100%;background:#2ECC40;width:100%}
-  .hud-mode{margin-top:5px;background:rgba(22,17,14,.82);border:1.5px solid var(--gold);border-radius:10px;padding:4px 9px;font-size:11px;font-weight:900;color:var(--gold);display:inline-block}
-  .hud-banner{position:fixed;top:54px;left:50%;transform:translateX(-50%);background:var(--gold);color:#181008;border:2.5px solid #181008;border-radius:14px;padding:5px 15px;font-weight:900;font-size:13px;z-index:18}
-  .pedals{position:fixed;bottom:12px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
+  .hud-left,.hud-right{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .hud-fuel{
+    background:rgba(22,17,14,.86);border:2px solid #6B5A4E;border-radius:13px;padding:5px 9px;
+    min-width:clamp(118px,22vw,162px);transition:border-color .15s,box-shadow .15s;
+  }
+  .hud-fuel.low-fuel{border-color:#E63946;box-shadow:0 0 14px rgba(230,57,70,.65);animation:fuelPulse .55s infinite alternate}
+  @keyframes fuelPulse{from{background:rgba(68,14,18,.88)}to{background:rgba(130,22,30,.94)}}
+  .fuel-track{height:10px;background:#332924;border-radius:6px;overflow:hidden;margin-top:3px}
+  .fuel-fill{height:100%;background:#2ECC40;width:100%;transition:width .08s linear}
+  .hud-mode{margin-top:5px;background:rgba(22,17,14,.84);border:1.5px solid var(--gold);border-radius:10px;padding:4px 9px;font-size:11px;font-weight:900;color:var(--gold);display:inline-block}
+  .hud-banner{
+    position:fixed;top:max(58px,calc(env(safe-area-inset-top) + 52px));left:50%;transform:translateX(-50%);
+    background:var(--gold);color:#181008;border:2.5px solid #181008;border-radius:14px;padding:5px 14px;
+    font-weight:900;font-size:clamp(11px,2.2vw,13.5px);z-index:18;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.45);
+  }
+  .hud-banner.danger{background:#E63946;color:#fff;border-color:#fff}
+  .pedals{
+    position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:max(10px,env(safe-area-inset-left));
+    right:max(10px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:flex-end;
+    gap:8px;pointer-events:none;
+  }
+  .ctrl-group{display:flex;align-items:flex-end;gap:clamp(6px,1.6vw,10px);pointer-events:none}
   .pedal{
-    pointer-events:auto;width:120px;height:80px;border-radius:18px;border:3px solid var(--marigold);
+    pointer-events:auto;width:clamp(84px,16vw,122px);height:clamp(64px,13vh,82px);border-radius:18px;border:3px solid var(--marigold);
     background:linear-gradient(180deg,rgba(46,40,37,.9),rgba(24,20,18,.94));color:var(--cream);
     display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;cursor:pointer;
-    box-shadow:0 6px 18px rgba(0,0,0,.55);transition:transform .06s;
+    box-shadow:0 6px 18px rgba(0,0,0,.55);transition:transform .06s;touch-action:none;
   }
   .pedal.brake{border-color:#E63946}.pedal.gas{border-color:#2ECC40}
-  .pedal.horn{width:70px;height:70px;border-radius:50%;border-color:var(--marigold);font-size:11px}
+  .pedal.horn{
+    width:clamp(54px,11vw,68px);height:clamp(54px,11vw,68px);border-radius:50%;border-color:var(--marigold);font-size:10.5px;
+  }
   .pedal.horn.ready{background:linear-gradient(180deg,#006D9C,#003D5B);border-color:#00E5FF;color:#00E5FF;box-shadow:0 0 18px rgba(0,229,255,.55)}
   .pedal.pressed{transform:scale(.92);filter:brightness(1.22)}
   .pedal.brake.pressed{background:linear-gradient(180deg,#E63946,#9E1822)}
@@ -172,6 +194,19 @@
     .lobby-body{flex-direction:column;align-items:stretch}
     .hero-stage{flex:0.38}
     .command-dock{flex:0.62;max-width:100%}
+    .hud-top{flex-direction:column;gap:5px}
+    .hud-right{align-self:flex-end}
+    .icon-btn{width:40px;height:40px;font-size:16px}
+    .pill{padding:5px 9px;font-size:12px;min-height:38px}
+    .pedal{width:clamp(88px,26vw,116px);height:68px}
+    .pedal.horn{width:54px;height:54px}
+  }
+  @media (max-height:430px){
+    .hud-fuel{padding:4px 8px}
+    .icon-btn{width:40px;height:40px;font-size:16px}
+    .pill{min-height:38px;padding:4px 10px}
+    .pedal{height:64px}
+    .pedal.horn{width:54px;height:54px}
   }
 </style>
 </head>
@@ -272,32 +307,34 @@
 <div id="hudPlay" class="hidden">
   <div class="hud-top">
     <div>
-      <div style="display:flex;gap:8px;align-items:center">
-        <div class="hud-fuel">
-          <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:900">
-            <span>⛽ FUEL</span><span id="hudSpeed" style="color:var(--sand)">0 km/h</span>
+      <div class="hud-left">
+        <div id="hudFuelBox" class="hud-fuel">
+          <div style="display:flex;justify-content:space-between;font-size:10.5px;font-weight:900;gap:6px">
+            <span id="hudFuelLbl">⛽ FUEL</span><span id="hudSpeed" style="color:var(--sand)">0 km/h</span>
           </div>
           <div class="fuel-track"><div id="hudFuelFill" class="fuel-fill"></div></div>
         </div>
-        <div class="pill" style="border-radius:12px;padding:6px 10px">
-          <span id="hudDist" style="font-size:16px;color:var(--cream)">0m</span>
-          <span id="hudBest" style="font-size:10.5px;color:var(--gold)">BEST 0m</span>
+        <div class="pill" style="border-radius:12px;padding:5px 10px">
+          <span id="hudDist" style="font-size:15px;color:var(--cream)">0m</span>
+          <span id="hudBest" style="font-size:10px;color:var(--gold)">BEST 0m</span>
         </div>
       </div>
       <div id="hudModeBadge" class="hud-mode hidden"></div>
     </div>
-    <div style="display:flex;gap:7px;align-items:center">
+    <div class="hud-right">
       <div class="pill gold"><span class="js-coin"></span><span id="hudCoins">0</span></div>
+      <button class="icon-btn js-music" title="Toggle Music">🎵</button>
+      <button class="icon-btn js-sfx" title="Toggle SFX">🔊</button>
       <button id="btnHudSettings" class="icon-btn" title="Settings">⚙️</button>
       <button id="btnHudPause" class="icon-btn" title="Pause">⏸</button>
     </div>
   </div>
   <div id="hudBanner" class="hud-banner hidden"></div>
   <div class="pedals">
-    <div id="padBrake" class="pedal brake"><div style="font-size:17px">BRAKE</div><div style="font-size:10px;color:var(--sand)">NOSE DOWN</div></div>
-    <div style="display:flex;gap:12px;align-items:flex-end">
-      <div id="padHorn" class="pedal horn"><div id="lblHorn" style="font-weight:900">HORN</div><div id="lblNitroPct" style="font-size:9.5px;color:var(--gold)">0%</div></div>
-      <div id="padGas" class="pedal gas"><div style="font-size:17px">GAS</div><div style="font-size:10px;color:var(--sand)">NOSE UP</div></div>
+    <div id="padBrake" class="pedal brake" role="button" aria-label="Brake and Nose Down"><div style="font-size:clamp(15px,2.2vw,17px)">BRAKE</div><div style="font-size:9.5px;color:var(--sand)">NOSE DOWN</div></div>
+    <div class="ctrl-group">
+      <div id="padHorn" class="pedal horn" role="button" aria-label="Horn or Nitro"><div id="lblHorn" style="font-weight:900">HORN</div><div id="lblNitroPct" style="font-size:9.5px;color:var(--gold)">0%</div></div>
+      <div id="padGas" class="pedal gas" role="button" aria-label="Gas and Nose Up"><div style="font-size:clamp(15px,2.2vw,17px)">GAS</div><div style="font-size:9.5px;color:var(--sand)">NOSE UP</div></div>
     </div>
   </div>
 </div>
@@ -512,44 +549,210 @@
   };
   const todayDay = () => Math.floor(Date.now() / 86400000);
 
-  // Lightweight procedural WebAudio synth (SFX + Desi rhythm)
+  // Single-Instance Audio & BGM Controller (preserves project MP3 BGM with graceful fallback + zero overlap + engine rev SFX)
   let actx = null;
-  let musicTimer = null;
-  const ensureAudio = () => {
-    if (!actx) { const C = window.AudioContext || window.webkitAudioContext; if (C) actx = new C(); }
-    if (actx && actx.state === "suspended") actx.resume();
+  let fallbackMusicTimer = null;
+  let engineOsc = null;
+  let engineGain = null;
+  let activeBgmTrack = null; // "lobby" | "gameplay" | null
+  let bgmPlayToken = 0;
+
+  const BGM_CANDIDATES = {
+    lobby: ["audio/bgm_lobby.mp3", "app/src/main/res/raw/bgm_lobby.mp3"],
+    gameplay: ["audio/bgm_gameplay.mp3", "app/src/main/res/raw/bgm_gameplay.mp3"]
   };
+  const bgmElements = { lobby: null, gameplay: null };
+  const bgmUnavailable = { lobby: false, gameplay: false };
+
+  const ensureAudio = () => {
+    try {
+      if (!actx) {
+        const C = window.AudioContext || window.webkitAudioContext;
+        if (C) actx = new C();
+      }
+      if (actx && actx.state === "suspended") {
+        actx.resume().catch(() => {});
+      }
+    } catch (_) {}
+  };
+
   const tone = (freq, dur, type = "triangle", vol = 0.09, slideTo = null) => {
     if (!progress.sound) return;
-    ensureAudio(); if (!actx) return;
-    const o = actx.createOscillator(), g = actx.createGain();
-    o.type = type; o.frequency.setValueAtTime(freq, actx.currentTime);
-    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, actx.currentTime + dur);
-    g.gain.setValueAtTime(vol, actx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
-    o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + dur);
+    ensureAudio(); if (!actx || actx.state !== "running") return;
+    try {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, actx.currentTime);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), actx.currentTime + dur);
+      g.gain.setValueAtTime(vol, actx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
+      o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + dur);
+    } catch (_) {}
   };
   const playClick = () => tone(560, 0.055, "sine", 0.08, 760);
   const playCoin = () => { tone(880, 0.07, "sine", 0.09, 1320); setTimeout(() => tone(1320, 0.09, "triangle", 0.07), 50); };
+  const playFuel = () => { tone(360, 0.08, "sine", 0.08, 540); setTimeout(() => tone(620, 0.12, "triangle", 0.09, 880), 75); };
+  const playLowFuelBeep = () => tone(920, 0.08, "square", 0.05, 840);
+  const playFlip = () => { tone(523, 0.08, "triangle", 0.09, 659); setTimeout(() => tone(784, 0.10, "triangle", 0.09, 1046), 75); setTimeout(() => tone(1046, 0.16, "sine", 0.08, 1318), 160); };
   const playHorn = () => { tone(440, 0.14, "sawtooth", 0.07); tone(554, 0.14, "sawtooth", 0.06); setTimeout(() => { tone(440, 0.16, "sawtooth", 0.07); tone(554, 0.16, "sawtooth", 0.06); }, 165); };
   const playUpgrade = () => { tone(420, 0.08, "triangle", 0.09, 640); setTimeout(() => tone(780, 0.14, "triangle", 0.09, 1080), 80); };
-  const playCrash = () => tone(140, 0.35, "sawtooth", 0.13, 38);
-  const syncMusicLoop = () => {
-    if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
-    if (!progress.music || appState === "start") return;
-    const notes = [261.6, 293.7, 329.6, 392.0, 440.0, 392.0, 329.6, 293.7];
-    let step = 0;
-    musicTimer = setInterval(() => {
-      if (!progress.music || !actx || actx.state !== "running") return;
-      const o = actx.createOscillator(), g = actx.createGain();
-      o.type = "triangle"; o.frequency.value = notes[step++ % notes.length] * (appState === "playing" ? 1.12 : 1.0);
-      g.gain.setValueAtTime(0.025, actx.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 0.18);
-      o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + 0.19);
-    }, 240);
+  const playCrash = () => { tone(155, 0.34, "sawtooth", 0.13, 36); setTimeout(() => tone(95, 0.24, "square", 0.07, 42), 110); };
+  const playGameOverJingle = () => { tone(392, 0.12, "triangle", 0.09, 349); setTimeout(() => tone(311, 0.14, "triangle", 0.09, 261), 130); setTimeout(() => tone(220, 0.24, "sine", 0.09, 174), 270); };
+
+  const stopEngineSfx = () => {
+    try {
+      if (engineGain && actx) {
+        engineGain.gain.setTargetAtTime(0.0001, actx.currentTime, 0.03);
+      }
+    } catch (_) {}
   };
 
-  // Terrain & Physics Simulation (Low-flip stability + Low-to-High Upgrade Power + Power Brakes)
+  const updateEngineSfx = (rpmNorm, throttle, nitro, active) => {
+    if (!active || !progress.sound) { stopEngineSfx(); return; }
+    if (!actx || actx.state !== "running") return;
+    try {
+      if (!engineOsc) {
+        engineOsc = actx.createOscillator();
+        engineGain = actx.createGain();
+        const filter = actx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.value = 340;
+        engineOsc.type = "sawtooth";
+        engineOsc.frequency.value = 62;
+        engineGain.gain.value = 0.0001;
+        engineOsc.connect(filter);
+        filter.connect(engineGain);
+        engineGain.connect(actx.destination);
+        engineOsc.start();
+      }
+      const freq = 58 + rpmNorm * 92 + (throttle ? 18 : 0) + (nitro ? 28 : 0);
+      const vol = 0.018 + (throttle ? 0.022 : 0) + rpmNorm * 0.015;
+      engineOsc.frequency.setTargetAtTime(freq, actx.currentTime, 0.05);
+      engineGain.gain.setTargetAtTime(vol, actx.currentTime, 0.05);
+    } catch (_) {}
+  };
+
+  const stopFallbackMusic = () => {
+    if (fallbackMusicTimer) { clearInterval(fallbackMusicTimer); fallbackMusicTimer = null; }
+  };
+
+  const stopAllBgm = (resetToStart = true) => {
+    bgmPlayToken++;
+    activeBgmTrack = null;
+    stopFallbackMusic();
+    ["lobby", "gameplay"].forEach(k => {
+      const a = bgmElements[k];
+      if (!a) return;
+      try {
+        a.pause();
+        if (resetToStart) a.currentTime = 0;
+      } catch (_) {}
+    });
+  };
+
+  const startFallbackMusic = (track) => {
+    stopFallbackMusic();
+    if (!progress.music) return;
+    const scale = track === "gameplay"
+      ? [293.7, 329.6, 392.0, 440.0, 523.3, 440.0, 392.0, 329.6]
+      : [261.6, 293.7, 329.6, 392.0, 440.0, 392.0, 329.6, 293.7];
+    let step = 0;
+    fallbackMusicTimer = setInterval(() => {
+      if (!progress.music || activeBgmTrack !== track || !actx || actx.state !== "running") return;
+      try {
+        const o = actx.createOscillator(), g = actx.createGain();
+        o.type = "triangle";
+        o.frequency.value = scale[step++ % scale.length];
+        g.gain.setValueAtTime(0.024, actx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 0.18);
+        o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + 0.19);
+      } catch (_) {}
+    }, track === "gameplay" ? 210 : 260);
+  };
+
+  const tryPlayFileBgm = (track, idx, restart, token) => {
+    const list = BGM_CANDIDATES[track];
+    if (bgmUnavailable[track] || !list || idx >= list.length) {
+      bgmUnavailable[track] = true;
+      if (token === bgmPlayToken && progress.music && activeBgmTrack === track) startFallbackMusic(track);
+      return;
+    }
+    let a = bgmElements[track];
+    if (!a || a.dataset.candIdx !== String(idx)) {
+      if (a) { try { a.pause(); } catch (_) {} }
+      a = new Audio(list[idx]);
+      a.loop = true;
+      a.preload = "auto";
+      a.volume = track === "gameplay" ? 0.85 : 0.72;
+      a.dataset.candIdx = String(idx);
+      a.addEventListener("error", () => {
+        if (token === bgmPlayToken && activeBgmTrack === track) {
+          tryPlayFileBgm(track, idx + 1, restart, token);
+        }
+      }, { once: true });
+      bgmElements[track] = a;
+    }
+    try {
+      if (restart) a.currentTime = 0;
+      const p = a.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => {
+          if (token === bgmPlayToken && activeBgmTrack === track) {
+            tryPlayFileBgm(track, idx + 1, restart, token);
+          }
+        });
+      }
+    } catch (_) {
+      tryPlayFileBgm(track, idx + 1, restart, token);
+    }
+  };
+
+  const startBgm = (track, restart = false) => {
+    ensureAudio();
+    if (!progress.music || !track) { stopAllBgm(false); return; }
+    if (!restart && activeBgmTrack === track) {
+      const a = bgmElements[track];
+      if (a && !bgmUnavailable[track] && a.paused) {
+        a.play().catch(() => startFallbackMusic(track));
+      } else if (bgmUnavailable[track] && !fallbackMusicTimer) {
+        startFallbackMusic(track);
+      }
+      return;
+    }
+    stopAllBgm(restart);
+    const token = ++bgmPlayToken;
+    activeBgmTrack = track;
+    if (bgmUnavailable[track]) {
+      startFallbackMusic(track);
+    } else {
+      tryPlayFileBgm(track, 0, restart, token);
+    }
+  };
+
+  const syncMusicLoop = (restart = false) => {
+    if (!progress.music || appState === "start") { stopAllBgm(false); return; }
+    if (appState === "playing") {
+      if (sim && !sim.paused && !sim.ended) startBgm("gameplay", restart);
+      else stopAllBgm(sim ? sim.ended : false);
+    } else {
+      startBgm("lobby", restart);
+    }
+  };
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      stopEngineSfx();
+      stopAllBgm(false);
+      if (appState === "playing" && sim && !sim.ended && !sim.paused) {
+        sim.paused = true;
+        clearAllControls();
+        document.getElementById("modPause").classList.remove("hidden");
+      }
+    } else {
+      syncMusicLoop(false);
+    }
+  });
+
+  // Terrain & Physics Simulation (Smooth Hill Climb, Controlled Downhill, Stunts, Popups, Accurate Crash & Fuel-Out)
   let appState = "start";
   let sim = null;
   let animTime = 0;
@@ -557,59 +760,81 @@
   function groundHeight(mapId, x) {
     if (x < 6) return 0;
     const d = x - 6;
-    const ramp = Math.min(1, d / 48);
+    const ramp = Math.min(1, d / 44);
+    // Natural rural bumps & valley undulation
+    const bump = Math.sin(d * 0.62) * 0.16 * Math.max(0, Math.sin(d * 0.08));
     if (mapId === "gaon_sadak") {
-      return ramp * (Math.sin(d * 0.115) * 1.45 + Math.sin(d * 0.245) * 0.65 + Math.cos(d * 0.055) * 1.10 + d * 0.032);
+      return ramp * (Math.sin(d * 0.112) * 1.42 + Math.sin(d * 0.24) * 0.62 + Math.cos(d * 0.052) * 1.05 + bump + d * 0.028);
     }
     if (mapId === "pahadi_ghaat") {
-      return ramp * (Math.sin(d * 0.13) * 1.85 + Math.sin(d * 0.28) * 0.85 + Math.cos(d * 0.062) * 1.35 + d * 0.048);
+      return ramp * (Math.sin(d * 0.128) * 1.82 + Math.sin(d * 0.275) * 0.82 + Math.cos(d * 0.060) * 1.32 + bump * 1.2 + d * 0.044);
     }
-    return ramp * (Math.sin(d * 0.145) * 2.2 + Math.sin(d * 0.31) * 1.0 + Math.cos(d * 0.068) * 1.55 + d * 0.062);
+    return ramp * (Math.sin(d * 0.142) * 2.15 + Math.sin(d * 0.305) * 0.96 + Math.cos(d * 0.066) * 1.50 + bump * 1.35 + d * 0.058);
   }
-  const groundSlope = (mapId, x) => (groundHeight(mapId, x + 0.25) - groundHeight(mapId, x - 0.25)) / 0.5;
+
+  function spawnWorldPopup(x, y, text, color = "#FFD166") {
+    if (!sim) return;
+    sim.popups.push({ x, y, text, color, life: 1.05, maxLife: 1.05 });
+    if (sim.popups.length > 18) sim.popups.shift();
+  }
+
+  function spawnSparkles(x, y, color, count = 8) {
+    if (!sim) return;
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = 2.0 + Math.random() * 3.8;
+      sim.particles.push({
+        x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd + 1.2,
+        life: 0.48, maxLife: 0.48, color
+      });
+    }
+  }
 
   function createSim() {
     const up = progress.upgrades;
-    const maxFuel = 26 * (1 + 0.115 * (up.fuelTank - 1));
+    const maxFuel = 27 * (1 + 0.115 * (up.fuelTank - 1));
     const coins = [];
     const fuels = [];
-    for (let x = 14; x < 3000; x += 4.2) {
-      coins.push({ x, y: groundHeight(progress.selectedMap, x) + 1.05, val: 1, taken: false });
+    for (let x = 14; x < 3400; x += 4.2) {
+      const crestBoost = Math.max(0, Math.sin(x * 0.15)) * 0.55;
+      coins.push({ x, y: groundHeight(progress.selectedMap, x) + 1.02 + crestBoost, val: 1, taken: false });
     }
     if (progress.selectedMode !== "single_tank") {
-      for (let x = 68; x < 3000; x += 72) {
+      for (let x = 66; x < 3400; x += 70) {
         fuels.push({ x, y: groundHeight(progress.selectedMap, x) + 0.95, taken: false });
       }
     }
     return {
       map: progress.selectedMap, mode: progress.selectedMode,
-      x: 3.5, y: groundHeight(progress.selectedMap, 3.5) + 1.05,
+      x: 3.5, y: groundHeight(progress.selectedMap, 3.5) + 1.02,
       vx: 0, vy: 0, angle: 0, omega: 0, wheelRot: 0,
-      fuel: maxFuel, maxFuel, boost: 0, nitroLeft: 0,
+      fuel: maxFuel, maxFuel, boost: 0.25, nitroLeft: 0,
       gas: false, brake: false,
-      maxDist: 0, runCoins: 0, flips: 0, flipBonus: 0, milestoneBonus: 0, nextMilestone: 500,
-      airTime: 0, flipAccum: 0, elapsed: 0, outFuelTimer: 0,
-      paused: false, ended: false, endReason: "", banner: "", bannerT: 0,
-      camX: 3.5, camY: 1.5, coins, fuels, particles: []
+      maxDist: 0, runCoins: 0, flips: 0, flipBonus: 0, airtimeBonus: 0, milestoneBonus: 0, nextMilestone: 500,
+      airTime: 0, flipAccum: 0, elapsed: 0, outFuelTimer: 0, lowFuelBeepT: 0,
+      paused: false, ended: false, endReason: "", banner: "", bannerT: 0, bannerDanger: false,
+      camX: 3.5, camY: 1.5, coins, fuels, particles: [], popups: []
     };
   }
 
   function stepSim(dt) {
-    if (!sim || sim.paused || sim.ended) return;
+    if (!sim || sim.paused || sim.ended) { stopEngineSfx(); return; }
     sim.elapsed += dt;
-    if (sim.bannerT > 0) sim.bannerT -= dt;
+    if (sim.bannerT > 0) {
+      sim.bannerT = Math.max(0, sim.bannerT - dt);
+      if (sim.bannerT === 0) sim.bannerDanger = false;
+    }
 
     const up = progress.upgrades;
-    // Low stock power -> High upgraded power!
-    const torque = 18.5 * (1 + 0.21 * (up.engine - 1));
-    const maxSpeed = 9.6 * (1 + 0.17 * (up.engine - 1));
-    const brakePower = 26.0 * (1 + 0.16 * (up.brakes - 1));
-    const grip = Math.min(0.97, 0.44 + 0.059 * (up.tires - 1));
+    // Balanced hill-climb torque (climbs smoothly without frustrating stalls; scales strongly with upgrades!)
+    const torque = 20.5 * (1 + 0.21 * (up.engine - 1));
+    const maxSpeed = 10.2 * (1 + 0.17 * (up.engine - 1));
+    const brakePower = 27.5 * (1 + 0.16 * (up.brakes - 1));
+    const grip = Math.min(0.98, 0.50 + 0.055 * (up.tires - 1));
     const stabGain = 1 + 0.14 * (up.suspension - 1);
 
     const rearX = sim.x - Math.cos(sim.angle) * 1.25;
     const frontX = sim.x + Math.cos(sim.angle) * 1.25;
-    const gyC = groundHeight(sim.map, sim.x);
     const gyR = groundHeight(sim.map, rearX);
     const gyF = groundHeight(sim.map, frontX);
     const targetY = (gyR + gyF) * 0.5 + 0.88;
@@ -620,88 +845,136 @@
     const hasFuel = sim.fuel > 0;
 
     if (onGround) {
-      if (sim.airTime > 0.45 && Math.abs(sim.flipAccum) >= Math.PI * 1.65 && Math.abs(sim.angle - slopeAngle) < 1.15) {
-        sim.flips++; sim.flipBonus += 500; sim.runCoins += 500;
-        sim.banner = "PERFECT FLIP! +500"; sim.bannerT = 2.0; playCoin();
+      // Landing stunt evaluation (Perfect Flips & Big Air!)
+      const uprightLanding = Math.abs(Math.atan2(Math.sin(sim.angle - slopeAngle), Math.cos(sim.angle - slopeAngle))) < 1.08;
+      if (sim.airTime > 0.35 && uprightLanding) {
+        const completedFlips = Math.floor((Math.abs(sim.flipAccum) + 0.45) / (Math.PI * 2));
+        if (completedFlips >= 1) {
+          const reward = completedFlips === 1 ? 500 : completedFlips * 600;
+          sim.flips += completedFlips; sim.flipBonus += reward; sim.runCoins += reward;
+          sim.boost = Math.min(1, sim.boost + 0.42 * completedFlips);
+          const lbl = completedFlips >= 2 ? `${completedFlips}× PERFECT FLIP! +${reward}` : `PERFECT FLIP! +${reward}`;
+          sim.banner = lbl; sim.bannerT = 2.1; sim.bannerDanger = false;
+          spawnWorldPopup(sim.x, sim.y + 1.9, `+${reward} FLIP!`, "#FFD166");
+          spawnSparkles(sim.x, sim.y + 0.4, "#FFD166", 12);
+          playFlip();
+        } else if (sim.airTime >= 1.15) {
+          const airCoins = Math.min(250, Math.round(sim.airTime * 80));
+          sim.airtimeBonus += airCoins; sim.runCoins += airCoins;
+          sim.boost = Math.min(1, sim.boost + 0.20);
+          sim.banner = `BIG AIR! +${airCoins}`; sim.bannerT = 1.6; sim.bannerDanger = false;
+          spawnWorldPopup(sim.x, sim.y + 1.7, `BIG AIR +${airCoins}`, "#7DF9FF");
+          playFlip();
+        }
       }
       sim.airTime = 0; sim.flipAccum = 0;
       sim.y = Math.max(sim.y, targetY);
       if (sim.vy < 0) sim.vy = 0;
 
-      // Gravity along slope
-      const slopeG = -14.2 * Math.sin(slopeAngle);
+      // Gravity along slope + smooth uphill climb & controlled downhill damping
+      const slopeG = -13.6 * Math.sin(slopeAngle);
       let accel = slopeG;
       if (sim.gas && hasFuel) {
-        const speedRatio = Math.max(0.15, 1 - Math.max(0, sim.vx) / maxSpeed);
-        accel += torque * (0.48 + 0.52 * grip) * speedRatio;
-        sim.boost = Math.min(1, sim.boost + dt * 0.12);
+        const speedRatio = Math.max(0.22, 1 - Math.max(0, sim.vx) / (maxSpeed * 1.05));
+        accel += torque * (0.54 + 0.46 * grip) * speedRatio;
+        sim.boost = Math.min(1, sim.boost + dt * 0.11);
       }
       if (sim.brake) {
-        if (sim.vx > 0.35) accel -= brakePower * (0.62 + 0.38 * grip);
-        else accel -= (brakePower * 0.45) * (hasFuel ? 1 : 0.35);
+        if (sim.vx > 0.35) accel -= brakePower * (0.64 + 0.36 * grip);
+        else accel -= (brakePower * 0.46) * (hasFuel ? 1 : 0.22);
       }
       if (sim.nitroLeft > 0) accel += 16.5;
 
+      // Gentle downhill speed limiter so descents stay controllable
+      if (Math.sin(slopeAngle) < -0.14 && sim.vx > maxSpeed * 0.88 && sim.nitroLeft <= 0) {
+        accel -= (sim.vx - maxSpeed * 0.88) * 3.8;
+      }
+
       sim.vx += accel * dt;
-      sim.vx *= Math.pow(0.92, dt * 60);
+      const rollingDrag = hasFuel ? 0.935 : 0.90;
+      sim.vx *= Math.pow(rollingDrag, dt * 60);
       sim.vx = Math.max(-7.5, Math.min(maxSpeed * (sim.nitroLeft > 0 ? 1.38 : 1.0), sim.vx));
 
-      // Stable low-flip suspension alignment
-      const angleErr = slopeAngle - sim.angle;
+      // Stable suspension alignment + authentic Hill Climb Racing Gas/Brake pitch balance
+      const angleErr = Math.atan2(Math.sin(slopeAngle - sim.angle), Math.cos(slopeAngle - sim.angle));
       sim.omega += (angleErr * 28 * stabGain - sim.omega * 9.5 * stabGain) * dt;
-      if (sim.gas && hasFuel) sim.omega += 1.6 * dt;
-      if (sim.brake) sim.omega -= 1.8 * dt;
+      if (sim.gas && hasFuel) sim.omega += 1.65 * dt;
+      if (sim.brake) sim.omega -= 1.85 * dt;
 
-      // Launch gently off crests when moving fast
+      // Natural launch off crests at speed
       const nextGroundY = groundHeight(sim.map, sim.x + sim.vx * dt) + 0.88;
       const slopeVy = (nextGroundY - targetY) / Math.max(dt, 0.008);
       sim.vy = Math.max(slopeVy, sim.vy);
     } else {
       sim.airTime += dt;
-      sim.vy -= 14.5 * dt;
-      if (sim.gas) sim.omega += 5.2 * dt;
-      if (sim.brake) sim.omega -= 5.4 * dt;
-      sim.omega *= Math.pow(0.96, dt * 60);
+      sim.vy -= 14.6 * dt;
+      // Authentic Hill Climb Racing mid-air pitch: GAS tilts nose UP (backflip), BRAKE tilts nose DOWN (frontflip)
+      let pitchDrive = 0;
+      if (sim.gas) pitchDrive += (sim.omega < 0 ? 8.8 : 6.4);
+      if (sim.brake) pitchDrive -= (sim.omega > 0 ? 8.8 : 6.6);
+      sim.omega += pitchDrive * dt;
+      sim.omega = Math.max(-6.8, Math.min(6.8, sim.omega * Math.pow(0.962, dt * 60)));
       sim.flipAccum += sim.omega * dt;
     }
 
-    sim.x += sim.vx * dt;
+    sim.x = Math.max(2.0, sim.x + sim.vx * dt);
     sim.y += sim.vy * dt;
     sim.angle += sim.omega * dt;
     sim.wheelRot += (sim.vx / 0.52) * dt;
 
-    // Normalize angle softly only when not flipping mid-air
     if (onGround) {
       while (sim.angle > Math.PI) sim.angle -= Math.PI * 2;
       while (sim.angle < -Math.PI) sim.angle += Math.PI * 2;
     }
 
-    // Head crash check (upside-down hitting ground)
-    const headY = sim.y + Math.cos(sim.angle) * 1.15;
-    if (headY < groundHeight(sim.map, sim.x) + 0.25 && Math.cos(sim.angle) < -0.25) {
+    // Accurate Driver Head & Upside-Down Crash Check
+    const headX = sim.x - Math.sin(sim.angle) * 1.05;
+    const headY = sim.y + Math.cos(sim.angle) * 1.05;
+    const headGround = groundHeight(sim.map, headX);
+    const normAng = Math.abs(Math.atan2(Math.sin(sim.angle), Math.cos(sim.angle)));
+    if ((headY - 0.24 < headGround && normAng > 1.62) || (normAng > 2.48 && onGround && Math.abs(sim.vy) < 1.5)) {
       finishRun("CRASHED"); return;
     }
 
     // No-flip mode tilt limit
-    if (sim.mode === "no_flip_750m" && Math.abs(sim.angle) > Math.PI * 0.5) {
+    if (sim.mode === "no_flip_750m" && normAng > Math.PI * 0.5) {
       finishRun("TILT_FAILED"); return;
     }
 
-    // Fuel consumption
-    const burnRate = (sim.gas ? 1.18 : 0.42);
+    // Fuel consumption, low-fuel warning beep & clean out-of-fuel stop rule
+    const burnRate = (sim.gas && hasFuel) ? 1.12 : 0.40;
     sim.fuel = Math.max(0, sim.fuel - burnRate * dt);
+    const fuelFrac = sim.fuel / sim.maxFuel;
+    if (fuelFrac > 0 && fuelFrac < 0.25) {
+      sim.lowFuelBeepT -= dt;
+      if (sim.lowFuelBeepT <= 0) {
+        sim.lowFuelBeepT = 0.72;
+        playLowFuelBeep();
+      }
+    }
     if (sim.fuel <= 0) {
       sim.outFuelTimer += dt;
-      if (sim.outFuelTimer >= 3.0) { finishRun("OUT_OF_FUEL"); return; }
-    } else sim.outFuelTimer = 0;
+      if (sim.outFuelTimer < 0.2) {
+        sim.banner = "OUT OF FUEL!"; sim.bannerT = 2.5; sim.bannerDanger = true;
+      }
+      const cameToStop = onGround && Math.abs(sim.vx) < 0.35 && sim.outFuelTimer >= 0.45;
+      if (cameToStop || sim.outFuelTimer >= 3.0) { finishRun("OUT_OF_FUEL"); return; }
+    } else {
+      sim.outFuelTimer = 0;
+    }
 
-    // Distance & Milestones
+    // Live engine rev SFX
+    const rpmNorm = Math.min(1, Math.abs(sim.vx) / maxSpeed);
+    updateEngineSfx(rpmNorm, sim.gas && hasFuel, sim.nitroLeft > 0, hasFuel);
+
+    // Distance & Checkpoints
     const dist = Math.max(0, Math.floor(sim.x - 3.5));
     if (dist > sim.maxDist) sim.maxDist = dist;
     if (sim.mode === "endless" && sim.maxDist >= sim.nextMilestone) {
       sim.milestoneBonus += 200; sim.runCoins += 200;
-      sim.banner = `${sim.nextMilestone}m CHECKPOINT! +200`; sim.bannerT = 2.2;
-      sim.nextMilestone += 500; playCoin();
+      sim.banner = `${sim.nextMilestone}m CHECKPOINT! +200`; sim.bannerT = 2.2; sim.bannerDanger = false;
+      spawnWorldPopup(sim.x, sim.y + 1.8, `${sim.nextMilestone}m +200`, "#FFD166");
+      sim.nextMilestone += 500; playFlip();
     }
     if (sim.mode === "sprint_500m") {
       if (sim.maxDist >= 500) { finishRun("CHALLENGE_COMPLETE"); return; }
@@ -711,25 +984,32 @@
       finishRun("CHALLENGE_COMPLETE"); return;
     }
 
-    // Collect coins & fuel
+    // Collect coins (1 coin = 1 coin count + crisp +1 popup & sparkles!)
     for (const c of sim.coins) {
-      if (c.taken || Math.abs(c.x - sim.x) > 1.7) continue;
-      if (Math.hypot(c.x - sim.x, c.y - sim.y) < 1.55) {
+      if (c.taken || Math.abs(c.x - sim.x) > 1.8) continue;
+      if (Math.hypot(c.x - sim.x, c.y - sim.y) < 1.60) {
         c.taken = true; sim.runCoins += c.val; playCoin();
+        spawnWorldPopup(c.x, c.y + 0.55, `+${c.val}`, "#FFD84D");
+        spawnSparkles(c.x, c.y, "#FFD84D", 5);
       }
     }
+    // Collect fuel cans (reliable full refill!)
     for (const f of sim.fuels) {
-      if (f.taken || Math.abs(f.x - sim.x) > 1.7) continue;
-      if (Math.hypot(f.x - sim.x, f.y - sim.y) < 1.65) {
-        f.taken = true; sim.fuel = sim.maxFuel; sim.banner = "FUEL FULL!"; sim.bannerT = 1.4; playUpgrade();
+      if (f.taken || Math.abs(f.x - sim.x) > 1.85) continue;
+      if (Math.hypot(f.x - sim.x, f.y - sim.y) < 1.72) {
+        f.taken = true; sim.fuel = sim.maxFuel; sim.outFuelTimer = 0;
+        sim.banner = "FUEL FULL!"; sim.bannerT = 1.4; sim.bannerDanger = false;
+        spawnWorldPopup(f.x, f.y + 0.9, "FUEL FULL!", "#2ECC40");
+        spawnSparkles(f.x, f.y, "#2ECC40", 8);
+        playFuel();
       }
     }
 
-    // Exhaust / dust particles
-    if (gfxRank(progress.gfx) >= 1 && Math.random() < (sim.gas ? 0.45 : 0.12)) {
+    // Exhaust / dust / popup updates
+    if (gfxRank(progress.gfx) >= 1 && Math.random() < (sim.gas && hasFuel ? 0.45 : 0.10)) {
       sim.particles.push({
         x: sim.x - Math.cos(sim.angle) * 1.7, y: sim.y - Math.sin(sim.angle) * 1.7,
-        vx: -sim.vx * 0.25 - 1.2, vy: 0.9 + Math.random(), life: 0.6, maxLife: 0.6,
+        vx: -sim.vx * 0.25 - 1.2, vy: 0.9 + Math.random(), life: 0.55, maxLife: 0.55,
         color: sim.nitroLeft > 0 ? "#00E5FF" : "#C9A57C"
       });
     }
@@ -738,15 +1018,25 @@
       pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt;
       if (pt.life <= 0) sim.particles.splice(i, 1);
     }
+    for (let i = sim.popups.length - 1; i >= 0; i--) {
+      const pp = sim.popups[i];
+      pp.y += 1.45 * dt; pp.life -= dt;
+      if (pp.life <= 0) sim.popups.splice(i, 1);
+    }
 
-    sim.camX += (sim.x + 2.5 - sim.camX) * Math.min(1, dt * 6.5);
-    sim.camY += (sim.y + 0.5 - sim.camY) * Math.min(1, dt * 5.0);
+    sim.camX += (sim.x + 2.5 - sim.camX) * Math.min(1, dt * 6.8);
+    sim.camY += (sim.y + 0.5 - sim.camY) * Math.min(1, dt * 5.2);
   }
 
   function finishRun(reason) {
     if (!sim || sim.ended) return;
     sim.ended = true; sim.endReason = reason;
-    if (reason === "CRASHED") playCrash(); else playUpgrade();
+    clearAllControls();
+    stopEngineSfx();
+    stopAllBgm(true);
+    if (reason === "CRASHED") { playCrash(); setTimeout(playGameOverJingle, 230); }
+    else if (reason === "CHALLENGE_COMPLETE") playFlip();
+    else playGameOverJingle();
 
     const prevUnlocked = MAPS.filter(m => isMapUnlocked(m.id)).map(m => m.id);
     const challengeBonus = reason === "CHALLENGE_COMPLETE" ? (MODES.find(m => m.id === sim.mode)?.reward || 0) : 0;
@@ -756,7 +1046,8 @@
     progress.coins += totalEarned;
     progress.totalCoins += totalEarned;
     progress.totalFlips += sim.flips;
-    if (sim.maxDist > (progress.best[sim.map] || 0)) progress.best[sim.map] = sim.maxDist;
+    const isNewBest = sim.maxDist > (progress.best[sim.map] || 0);
+    if (isNewBest) progress.best[sim.map] = sim.maxDist;
     if (reason === "CHALLENGE_COMPLETE") progress.modeWon = true;
     saveProgress();
 
@@ -769,11 +1060,15 @@
     document.getElementById("sumDist").textContent = `${sim.maxDist} m`;
     const uBox = document.getElementById("sumUnlock");
     if (newlyUnlocked) { uBox.textContent = `NEW TRACK UNLOCKED: ${newlyUnlocked.name.toUpperCase()}!`; uBox.classList.remove("hidden"); }
+    else if (isNewBest && sim.maxDist > 0) { uBox.textContent = `NEW PERSONAL BEST: ${sim.maxDist}m!`; uBox.classList.remove("hidden"); }
     else uBox.classList.add("hidden");
 
+    const roadAndDist = Math.max(0, sim.runCoins - sim.flipBonus - sim.airtimeBonus - sim.milestoneBonus) + distCoins;
     document.getElementById("sumBreakdown").innerHTML = `
-      <div style="display:flex;justify-content:space-between"><span>Road &amp; Distance Coins</span><b style="color:var(--gold)">${coinHtml("+" + (sim.runCoins - sim.flipBonus - sim.milestoneBonus + distCoins))}</b></div>
+      <div style="display:flex;justify-content:space-between"><span>Best Distance on Track</span><b style="color:var(--cream)">${progress.best[sim.map] || 0} m</b></div>
+      <div style="display:flex;justify-content:space-between"><span>Road &amp; Distance Coins</span><b style="color:var(--gold)">${coinHtml("+" + roadAndDist)}</b></div>
       ${sim.flipBonus > 0 ? `<div style="display:flex;justify-content:space-between"><span>Perfect Flips (${sim.flips}×)</span><b style="color:var(--gold)">${coinHtml("+" + sim.flipBonus)}</b></div>` : ""}
+      ${sim.airtimeBonus > 0 ? `<div style="display:flex;justify-content:space-between"><span>Big Air Stunts</span><b style="color:var(--gold)">${coinHtml("+" + sim.airtimeBonus)}</b></div>` : ""}
       ${sim.milestoneBonus > 0 ? `<div style="display:flex;justify-content:space-between"><span>500m Checkpoints</span><b style="color:var(--gold)">${coinHtml("+" + sim.milestoneBonus)}</b></div>` : ""}
       ${challengeBonus > 0 ? `<div style="display:flex;justify-content:space-between"><span>Challenge Bonus</span><b style="color:var(--gold)">${coinHtml("+" + challengeBonus)}</b></div>` : ""}
       <hr style="border-color:#4D3F35"/>
@@ -1005,17 +1300,42 @@
       ctx.strokeStyle = sim.map === "gaon_sadak" ? "#6BB33B" : sim.map === "pahadi_ghaat" ? "#A9B2AA" : "#F4FAFF";
       ctx.lineWidth = ppm * 0.22; ctx.lineCap = "round"; ctx.stroke();
 
+      // Roadside Distance Markers (every 100m, golden checkpoints every 500m)
+      const firstMark = Math.max(100, Math.floor((minX - 3.5) / 100) * 100);
+      for (let m = firstMark; m <= maxX - 3.5 + 100; m += 100) {
+        const wx = 3.5 + m;
+        if (wx < minX || wx > maxX) continue;
+        const p = toS(wx, groundHeight(sim.map, wx));
+        const isChk = m % 500 === 0;
+        ctx.strokeStyle = isChk ? "#FFC300" : "#D8C4AF";
+        ctx.lineWidth = isChk ? 4 : 2.5;
+        ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x, p.y - ppm * (isChk ? 1.85 : 1.15)); ctx.stroke();
+        ctx.fillStyle = isChk ? "#FFC300" : "#231B16";
+        ctx.strokeStyle = isChk ? "#16110E" : "#FFD166";
+        ctx.lineWidth = 1.5;
+        const bw = isChk ? 58 : 42, bh = 18;
+        ctx.fillRect(p.x - bw / 2, p.y - ppm * (isChk ? 1.85 : 1.15) - bh, bw, bh);
+        ctx.strokeRect(p.x - bw / 2, p.y - ppm * (isChk ? 1.85 : 1.15) - bh, bw, bh);
+        ctx.fillStyle = isChk ? "#16110E" : "#FFF8EE";
+        ctx.font = "900 10px system-ui,sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(isChk ? `★ ${m}m` : `${m}m`, p.x, p.y - ppm * (isChk ? 1.85 : 1.15) - 5);
+      }
+
       // Coins & Fuel Pickups
       for (const c of sim.coins) {
         if (c.taken || c.x < minX || c.x > maxX) continue;
         const p = toS(c.x, c.y + Math.sin(animTime * 4.5 + c.x) * 0.08);
-        drawPureCoinCanvas(p.x, p.y, ppm * (c.val >= 100 ? 0.42 : 0.34), c.val >= 100);
+        drawPureCoinCanvas(p.x, p.y, ppm * 0.34, false);
       }
       for (const f of sim.fuels) {
         if (f.taken || f.x < minX || f.x > maxX) continue;
         const p = toS(f.x, f.y + Math.sin(animTime * 4 + f.x) * 0.09);
         ctx.fillStyle = "#D62828"; ctx.fillRect(p.x - ppm * 0.30, p.y - ppm * 0.38, ppm * 0.60, ppm * 0.76);
+        ctx.strokeStyle = "#FFF8EE"; ctx.lineWidth = 1.6; ctx.strokeRect(p.x - ppm * 0.30, p.y - ppm * 0.38, ppm * 0.60, ppm * 0.76);
         ctx.fillStyle = "#FFD166"; ctx.fillRect(p.x + ppm * 0.05, p.y - ppm * 0.50, ppm * 0.16, ppm * 0.14);
+        ctx.fillStyle = "#FFF8EE"; ctx.font = `900 ${Math.max(9, Math.round(ppm * 0.24))}px system-ui,sans-serif`;
+        ctx.textAlign = "center"; ctx.fillText("F", p.x, p.y + ppm * 0.10);
       }
 
       // Car Ground Shadow (MED+)
@@ -1041,6 +1361,17 @@
         ctx.fillStyle = pt.color;
         ctx.beginPath(); ctx.arc(sp.x, sp.y, ppm * 0.14, 0, Math.PI * 2); ctx.fill();
       }
+      // Floating Score / Stunt / Coin Popups
+      for (const pp of sim.popups) {
+        const sp = toS(pp.x, pp.y);
+        ctx.globalAlpha = Math.max(0, Math.min(1, pp.life / pp.maxLife));
+        ctx.font = "900 14px system-ui,sans-serif";
+        ctx.textAlign = "center";
+        ctx.strokeStyle = "#16110E"; ctx.lineWidth = 3.5;
+        ctx.strokeText(pp.text, sp.x, sp.y);
+        ctx.fillStyle = pp.color;
+        ctx.fillText(pp.text, sp.x, sp.y);
+      }
       ctx.globalAlpha = 1;
 
       // Update live HUD
@@ -1050,17 +1381,25 @@
       document.getElementById("hudCoins").textContent = (progress.coins + sim.runCoins).toLocaleString();
       const fuelPct = Math.max(0, Math.min(100, (sim.fuel / sim.maxFuel) * 100));
       const fBar = document.getElementById("hudFuelFill");
+      const fBox = document.getElementById("hudFuelBox");
+      const fLbl = document.getElementById("hudFuelLbl");
       fBar.style.width = `${fuelPct}%`;
       fBar.style.background = fuelPct < 25 ? "#E63946" : fuelPct < 50 ? "#FFB703" : "#2ECC40";
+      fBox.classList.toggle("low-fuel", fuelPct < 25);
+      fLbl.textContent = fuelPct < 25 ? "⚠️ LOW FUEL" : "⛽ FUEL";
 
       const mBadge = document.getElementById("hudModeBadge");
       if (sim.mode === "sprint_500m") { mBadge.textContent = `500m SPRINT • ${Math.max(0, 40 - sim.elapsed).toFixed(1)}s`; mBadge.classList.remove("hidden"); }
-      else if (sim.mode === "no_flip_750m") { mBadge.textContent = `TILT ${Math.round(Math.abs(sim.angle * 180 / Math.PI))}°/90° • ${sim.maxDist}/750m`; mBadge.classList.remove("hidden"); }
+      else if (sim.mode === "no_flip_750m") { mBadge.textContent = `TILT ${Math.round(Math.abs(Math.atan2(Math.sin(sim.angle), Math.cos(sim.angle)) * 180 / Math.PI))}°/90° • ${sim.maxDist}/750m`; mBadge.classList.remove("hidden"); }
       else if (sim.mode === "single_tank") { mBadge.textContent = "SINGLE TANK • 0 FUEL CANS"; mBadge.classList.remove("hidden"); }
       else mBadge.classList.add("hidden");
 
       const hBan = document.getElementById("hudBanner");
-      if (sim.bannerT > 0) { hBan.textContent = sim.banner; hBan.classList.remove("hidden"); } else hBan.classList.add("hidden");
+      if (sim.bannerT > 0) {
+        hBan.textContent = sim.banner;
+        hBan.classList.toggle("danger", !!sim.bannerDanger);
+        hBan.classList.remove("hidden");
+      } else hBan.classList.add("hidden");
 
       const hornEl = document.getElementById("padHorn");
       const ready = sim.boost >= 0.98 || sim.nitroLeft > 0;
@@ -1271,19 +1610,43 @@
   function closeAllModals() {
     ["modSettings", "modGarage", "modModes", "modTasks", "modPause", "modSummary"].forEach(id => document.getElementById(id).classList.add("hidden"));
   }
+
+  // True Multi-Touch Pointer Tracking (Gas + Brake + Horn/Nitro work independently like real Hill Climb Racing)
+  const controlReleases = [];
+  function clearAllControls() {
+    controlReleases.forEach(fn => fn());
+    if (sim) { sim.gas = false; sim.brake = false; }
+  }
+
   function goLobby() {
-    closeAllModals(); appState = "lobby"; sim = null;
+    clearAllControls();
+    stopEngineSfx();
+    closeAllModals();
+    appState = "lobby";
+    sim = null;
     document.getElementById("scrStart").classList.add("hidden");
     document.getElementById("hudPlay").classList.add("hidden");
     document.getElementById("scrLobby").classList.remove("hidden");
-    refreshLobby(); syncMusicLoop();
+    refreshLobby();
+    syncMusicLoop(false);
   }
+
   function startRace() {
-    closeAllModals(); appState = "playing"; sim = createSim();
+    ensureAudio();
+    clearAllControls();
+    stopEngineSfx();
+    stopAllBgm(true);
+    closeAllModals();
+    appState = "playing";
+    sim = createSim();
     document.getElementById("scrStart").classList.add("hidden");
     document.getElementById("scrLobby").classList.add("hidden");
     document.getElementById("hudPlay").classList.remove("hidden");
-    playClick(); syncMusicLoop();
+    document.getElementById("hudBanner").classList.add("hidden");
+    document.getElementById("hudFuelBox").classList.remove("low-fuel");
+    playClick();
+    refreshLobby();
+    syncMusicLoop(true); // Cleanly restarts gameplay BGM from start with zero overlap!
   }
 
   // Event Wiring
@@ -1297,16 +1660,32 @@
     progress.coins += 250; progress.totalCoins += 250; progress.lastDailyDay = todayDay();
     saveProgress(); playUpgrade(); refreshLobby();
   };
-  const openSet = () => { if (sim && !sim.ended) sim.paused = true; refreshSettingsModal(); document.getElementById("modSettings").classList.remove("hidden"); };
+  const openSet = () => {
+    if (sim && !sim.ended) { sim.paused = true; clearAllControls(); stopEngineSfx(); stopAllBgm(false); }
+    refreshSettingsModal();
+    document.getElementById("modSettings").classList.remove("hidden");
+  };
   document.getElementById("btnGfxQuick").onclick = openSet;
   document.getElementById("btnOpenSettings").onclick = openSet;
   document.getElementById("btnHudSettings").onclick = openSet;
   document.getElementById("btnPauseSet").onclick = () => { document.getElementById("modPause").classList.add("hidden"); openSet(); };
 
-  document.getElementById("btnSetMusic").onclick = () => { progress.music = !progress.music; saveProgress(); playClick(); refreshSettingsModal(); refreshLobby(); syncMusicLoop(); };
-  document.getElementById("btnSetSfx").onclick = () => { progress.sound = !progress.sound; saveProgress(); playClick(); refreshSettingsModal(); refreshLobby(); };
-  document.querySelectorAll(".js-music").forEach(b => b.onclick = () => { progress.music = !progress.music; saveProgress(); playClick(); refreshLobby(); syncMusicLoop(); });
-  document.querySelectorAll(".js-sfx").forEach(b => b.onclick = () => { progress.sound = !progress.sound; saveProgress(); playClick(); refreshLobby(); });
+  const toggleMusicPref = () => {
+    ensureAudio();
+    progress.music = !progress.music;
+    saveProgress(); playClick(); refreshSettingsModal(); refreshLobby();
+    syncMusicLoop(false);
+  };
+  const toggleSfxPref = () => {
+    ensureAudio();
+    progress.sound = !progress.sound;
+    if (!progress.sound) stopEngineSfx();
+    saveProgress(); playClick(); refreshSettingsModal(); refreshLobby();
+  };
+  document.getElementById("btnSetMusic").onclick = toggleMusicPref;
+  document.getElementById("btnSetSfx").onclick = toggleSfxPref;
+  document.querySelectorAll(".js-music").forEach(b => b.onclick = toggleMusicPref);
+  document.querySelectorAll(".js-sfx").forEach(b => b.onclick = toggleSfxPref);
 
   let honkT = null;
   const triggerLobbyHonk = () => {
@@ -1324,8 +1703,16 @@
   document.getElementById("btnGarageDrive").onclick = startRace;
   document.getElementById("btnModesPlay").onclick = startRace;
 
-  document.getElementById("btnHudPause").onclick = () => { if (sim && !sim.ended) { sim.paused = true; document.getElementById("modPause").classList.remove("hidden"); } };
-  document.getElementById("btnResume").onclick = () => { closeAllModals(); if (sim) sim.paused = false; };
+  document.getElementById("btnHudPause").onclick = () => {
+    if (sim && !sim.ended) {
+      sim.paused = true; clearAllControls(); stopEngineSfx(); stopAllBgm(false);
+      document.getElementById("modPause").classList.remove("hidden");
+    }
+  };
+  document.getElementById("btnResume").onclick = () => {
+    closeAllModals();
+    if (sim && !sim.ended) { sim.paused = false; syncMusicLoop(false); }
+  };
   document.getElementById("btnPauseRetry").onclick = startRace;
   document.getElementById("btnPauseGarage").onclick = () => { goLobby(); openGarageModal(); };
   document.getElementById("btnPauseHome").onclick = goLobby;
@@ -1333,31 +1720,63 @@
   document.getElementById("btnSumGarage").onclick = () => { goLobby(); openGarageModal(); };
   document.getElementById("btnSumHome").onclick = goLobby;
   document.querySelectorAll(".js-close-modal").forEach(b => b.onclick = () => {
-    closeAllModals(); if (sim && !sim.ended && appState === "playing") sim.paused = false;
+    closeAllModals();
+    if (sim && !sim.ended && appState === "playing") { sim.paused = false; syncMusicLoop(false); }
   });
 
-  // Pedals (multi-touch pointer + keyboard)
-  function bindPedal(el, onState) {
-    const down = (e) => { e.preventDefault(); el.classList.add("pressed"); onState(true); };
-    const up = (e) => { e.preventDefault(); el.classList.remove("pressed"); onState(false); };
-    el.addEventListener("pointerdown", down);
-    el.addEventListener("pointerup", up);
-    el.addEventListener("pointercancel", up);
-    el.addEventListener("pointerleave", up);
+  // Multi-touch pointer bindings (each button tracks its own active pointerIds independently)
+  function bindMultiTouchPedal(el, onState) {
+    const activeIds = new Set();
+    const sync = () => {
+      const pressed = activeIds.size > 0;
+      el.classList.toggle("pressed", pressed);
+      onState(pressed);
+    };
+    el.addEventListener("pointerdown", e => {
+      e.preventDefault();
+      ensureAudio();
+      activeIds.add(e.pointerId);
+      try { el.setPointerCapture(e.pointerId); } catch (_) {}
+      sync();
+    });
+    const release = e => {
+      if (!activeIds.has(e.pointerId)) return;
+      e.preventDefault();
+      activeIds.delete(e.pointerId);
+      sync();
+    };
+    el.addEventListener("pointerup", release);
+    el.addEventListener("pointercancel", release);
+    el.addEventListener("lostpointercapture", release);
+    controlReleases.push(() => { activeIds.clear(); el.classList.remove("pressed"); onState(false); });
   }
-  bindPedal(document.getElementById("padGas"), d => { if (sim) sim.gas = d; });
-  bindPedal(document.getElementById("padBrake"), d => { if (sim) sim.brake = d; });
-  bindPedal(document.getElementById("padHorn"), d => {
-    if (!sim || !d) return;
+
+  bindMultiTouchPedal(document.getElementById("padGas"), d => { if (sim && !sim.paused && !sim.ended) sim.gas = d; });
+  bindMultiTouchPedal(document.getElementById("padBrake"), d => { if (sim && !sim.paused && !sim.ended) sim.brake = d; });
+  bindMultiTouchPedal(document.getElementById("padHorn"), d => {
+    if (!sim || !d || sim.paused || sim.ended) return;
     playHorn();
-    if (sim.boost >= 0.98) { sim.boost = 0; sim.nitroLeft = 2.6; sim.banner = "NITRO BOOST!"; sim.bannerT = 1.4; }
+    if (sim.boost >= 0.98) {
+      sim.boost = 0; sim.nitroLeft = 2.6;
+      sim.banner = "NITRO BOOST!"; sim.bannerT = 1.4; sim.bannerDanger = false;
+      spawnWorldPopup(sim.x, sim.y + 1.6, "NITRO!", "#00E5FF");
+    }
   });
+
+  window.addEventListener("blur", clearAllControls);
   window.addEventListener("keydown", e => {
     if (appState !== "playing" || !sim) return;
     if (e.code === "ArrowRight" || e.code === "KeyD") { sim.gas = true; document.getElementById("padGas").classList.add("pressed"); }
     if (e.code === "ArrowLeft" || e.code === "KeyA") { sim.brake = true; document.getElementById("padBrake").classList.add("pressed"); }
-    if (e.code === "Space") { playHorn(); if (sim.boost >= 0.98) { sim.boost = 0; sim.nitroLeft = 2.6; } }
-    if (e.code === "Escape" || e.code === "KeyP") { sim.paused = !sim.paused; document.getElementById("modPause").classList.toggle("hidden", !sim.paused); }
+    if (e.code === "Space" && !e.repeat) {
+      playHorn();
+      if (sim.boost >= 0.98) { sim.boost = 0; sim.nitroLeft = 2.6; sim.banner = "NITRO BOOST!"; sim.bannerT = 1.4; sim.bannerDanger = false; }
+    }
+    if ((e.code === "Escape" || e.code === "KeyP") && !e.repeat && !sim.ended) {
+      sim.paused = !sim.paused;
+      if (sim.paused) { clearAllControls(); stopEngineSfx(); stopAllBgm(false); } else syncMusicLoop(false);
+      document.getElementById("modPause").classList.toggle("hidden", !sim.paused);
+    }
   });
   window.addEventListener("keyup", e => {
     if (!sim) return;
@@ -1365,17 +1784,18 @@
     if (e.code === "ArrowLeft" || e.code === "KeyA") { sim.brake = false; document.getElementById("padBrake").classList.remove("pressed"); }
   });
 
-  // Main 60 FPS loop
+  // Single Guarded 60 FPS Animation Loop (never duplicates across restarts or menu switches)
+  let rafId = null;
   let lastT = performance.now();
   function loop(now) {
-    const dt = Math.min(0.05, (now - lastT) / 1000);
+    const dt = Math.min(0.05, Math.max(0, (now - lastT) / 1000));
     lastT = now; animTime += dt;
     if (appState === "playing") stepSim(dt);
     renderFrame();
-    requestAnimationFrame(loop);
+    rafId = requestAnimationFrame(loop);
   }
   refreshLobby();
-  requestAnimationFrame(loop);
+  if (rafId === null) rafId = requestAnimationFrame(loop);
 })();
 </script>
 </body>

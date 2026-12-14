@@ -134,10 +134,16 @@ class GameSimulation(
     var idleVibePhase: Float = 0f
     var lowFuelStutterTimer: Float = 0f
 
-    // Inputs (zero-delay flags)
+    // Inputs (zero-delay multi-touch flags: authentic Hill Climb Racing Gas = Drive/Nose Up, Brake = Reverse/Nose Down)
     var gasPressed: Boolean = false
     var brakePressed: Boolean = false
     var hornPressed: Boolean = false
+
+    fun clearInputs() {
+        gasPressed = false
+        brakePressed = false
+        hornPressed = false
+    }
 
     // Camera state
     var cameraX: Float = 6f
@@ -464,22 +470,35 @@ class GameSimulation(
         fy -= chassisVy * 0.08f
 
         if (!airborne) {
-            // Medium-difficulty stability: keeps climbs controllable while steep crests & fast jumps reward throttle skill
+            // Balanced ground stability: keeps hill climbs planted while Brake/Gas subtly shift pitch over crests
             torque -= chassisOmega * 7.0f
             torque -= sin(angleErr) * 16.5f
             if (rearGrounded && !frontGrounded && angleErr > 0.16f) {
                 torque -= 4.8f
             }
-            if (brakePressed) torque -= 1.6f
+            if (brakePressed) torque -= 1.8f
+            // Controllable downhill speed damping so steep descents remain fun and manageable
+            val slopeDownhill = sin(groundAngle) < -0.14f
+            if (slopeDownhill && chassisVx > maxForwardSpeed * 0.86f && !nitroActive) {
+                val excess = chassisVx - maxForwardSpeed * 0.86f
+                fx -= excess * vehicle.chassisMass * 2.1f
+            }
         } else {
-            // Moderate air stabilization so normal hops stay upright while big jumps require Gas/Brake pitch control
-            val airDamping = 2.45f - 1.80f * bigAirFactor
+            // Authentic Hill Climb Racing air control: GAS pitches nose UP (backflip), BRAKE pitches nose DOWN (frontflip)
+            val hopFactor = ((altitudeAboveGround - 0.55f) / 2.2f).coerceIn(0f, 1f)
+            val airDamping = 2.25f - 1.55f * bigAirFactor
             torque -= chassisOmega * airDamping
-            val airCtrlScale = 0.15f + 0.85f * bigAirFactor
-            if (gasPressed) torque += airTorque * airCtrlScale
-            if (brakePressed) torque -= airTorque * airCtrlScale
+            val airCtrlScale = 0.28f + 0.36f * hopFactor + 0.36f * bigAirFactor
+            if (gasPressed) {
+                val counterBoost = if (chassisOmega < 0f) 1.45f else 1.0f
+                torque += airTorque * airCtrlScale * counterBoost
+            }
+            if (brakePressed) {
+                val counterBoost = if (chassisOmega > 0f) 1.45f else 1.0f
+                torque -= airTorque * airCtrlScale * counterBoost
+            }
             if (bigAirFactor < 0.34f) {
-                torque -= sin(angleErr) * (6.8f * (1f - bigAirFactor))
+                torque -= sin(angleErr) * (6.6f * (1f - bigAirFactor))
             } else if (!gasPressed && !brakePressed) {
                 torque -= sin(chassisAngle) * 1.8f
             }
@@ -493,7 +512,7 @@ class GameSimulation(
         chassisVy = (chassisVy + ay * dt).coerceIn(-28f, 24f)
         chassisX = max(2.2f, chassisX + chassisVx * dt)
         chassisY += chassisVy * dt
-        val maxOmega = 3.2f + 3.4f * bigAirFactor
+        val maxOmega = 3.6f + 3.0f * bigAirFactor
         chassisOmega = (chassisOmega + (torque / vehicle.chassisInertia) * dt).coerceIn(-maxOmega, maxOmega)
         chassisAngle += chassisOmega * dt
 
@@ -938,10 +957,13 @@ class GameSimulation(
             return
         }
 
-        // Authentic HCR driver head collider against terrain (only when genuinely rolled past 105°)
+        // Authentic HCR driver head collider against terrain (rolled past 98° or pinned upside down on ground)
         val headRadius = 0.28f
         val groundAtHead = terrain.getSurfaceHeightOnly(headWorldX)
-        if (headWorldY - headRadius < groundAtHead && tiltDeg > 105f) {
+        val groundAtChassis = terrain.getSurfaceHeightOnly(chassisX)
+        val headHitGround = headWorldY - headRadius < groundAtHead && tiltDeg > 98f
+        val pinnedUpsideDown = tiltDeg > 142f && (chassisY - groundAtChassis) < 1.12f && abs(chassisVy) < 1.8f
+        if (headHitGround || pinnedUpsideDown) {
             triggerCrash(RunEndReason.CRASHED)
             return
         }
@@ -976,6 +998,7 @@ class GameSimulation(
 
     private fun triggerCrash(reason: RunEndReason) {
         if (endReason != RunEndReason.NONE) return
+        clearInputs()
         pendingFlips = 0
         endReason = reason
         hitStopTimer = 0.25f
@@ -1022,6 +1045,7 @@ class GameSimulation(
                 fc.progress = 0f
                 fc.startScreenX = viewportW * 0.30f + (c.x - cameraX) * ppm
                 fc.startScreenY = viewportH * 0.56f - (c.y - cameraY) * ppm
+                spawnPopup(c.x, c.y + 0.65f, "+${c.value}", isPositive = true, isGold = true)
             }
         }
 
@@ -1101,7 +1125,9 @@ class GameSimulation(
             }
         } else {
             outOfFuelTimer = (outOfFuelTimer - dt).coerceAtLeast(0f)
-            if (outOfFuelTimer <= 0f) {
+            val cameToStop = (rearGrounded || frontGrounded) && abs(chassisVx) < 0.35f && abs(chassisVy) < 0.45f && outOfFuelTimer < 2.15f
+            if (outOfFuelTimer <= 0f || cameToStop) {
+                clearInputs()
                 endReason = RunEndReason.OUT_OF_FUEL
                 audioCallback?.onGameOver(crashed = false)
             }

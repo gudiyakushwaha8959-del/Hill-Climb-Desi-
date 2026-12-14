@@ -147,6 +147,7 @@ fun DesiClimbApp(viewModel: GameViewModel) {
                         onRetry = viewModel::retryRun,
                         onOpenGarage = viewModel::openGarage,
                         onGoHome = viewModel::goHome,
+                        onToggleMusic = viewModel::toggleMusic,
                         onToggleSound = viewModel::toggleSound
                     )
                 }

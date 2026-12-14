@@ -12,6 +12,7 @@ import com.example.game.physics.GameAudioCallback
 import com.example.game.physics.SurfaceType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -29,6 +30,7 @@ import kotlin.random.Random
 class DesiAudioEngine(private val context: Context) : GameAudioCallback {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val musicLock = Any()
     private val sampleRate = 22050
 
     @Volatile
@@ -37,6 +39,8 @@ class DesiAudioEngine(private val context: Context) : GameAudioCallback {
             field = value
             if (!value) {
                 stopEngineLoop()
+                pendingGameOverJingleJob?.cancel()
+                pendingGameOverJingleJob = null
                 runCatching { tts?.stop() }
             }
         }
@@ -46,8 +50,8 @@ class DesiAudioEngine(private val context: Context) : GameAudioCallback {
         set(value) {
             field = value
             if (!value) {
-                stopGameplayMusic()
-                stopLobbyMusic()
+                stopGameplayMusic(resetToStart = false)
+                stopLobbyMusic(resetToStart = false)
             }
         }
 
@@ -58,6 +62,7 @@ class DesiAudioEngine(private val context: Context) : GameAudioCallback {
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private var initialized = false
+    private var pendingGameOverJingleJob: Job? = null
 
     private var idCarEngineLoop = 0
     private var idCarHorn = 0
@@ -116,13 +121,38 @@ class DesiAudioEngine(private val context: Context) : GameAudioCallback {
         }
     }
 
-    private fun ensureBgmPlayer(): MediaPlayer? {
-        if (bgmPlayer != null) return bgmPlayer
+    private fun releaseBgmPlayerLocked() {
+        runCatching { bgmLoudnessEnhancer?.release() }
+        bgmLoudnessEnhancer = null
+        runCatching {
+            bgmPlayer?.let { mp ->
+                if (mp.isPlaying) mp.stop()
+                mp.release()
+            }
+        }
+        bgmPlayer = null
+    }
+
+    private fun releaseLobbyPlayerLocked() {
+        runCatching {
+            lobbyPlayer?.let { mp ->
+                if (mp.isPlaying) mp.stop()
+                mp.release()
+            }
+        }
+        lobbyPlayer = null
+    }
+
+    private fun ensureBgmPlayerLocked(): MediaPlayer? {
+        bgmPlayer?.let { return it }
         return runCatching {
             val mp = MediaPlayer.create(context.applicationContext, R.raw.bgm_gameplay) ?: return@runCatching null
             mp.isLooping = true
-            // Full 100% music gain so the track stands out loudly above engine & SFX
             mp.setVolume(1.0f, 1.0f)
+            mp.setOnErrorListener { _, _, _ ->
+                synchronized(musicLock) { releaseBgmPlayerLocked() }
+                true
+            }
             runCatching {
                 val enhancer = LoudnessEnhancer(mp.audioSessionId)
                 enhancer.setTargetGain(650) // +6.5 dB punchy music boost
@@ -135,22 +165,42 @@ class DesiAudioEngine(private val context: Context) : GameAudioCallback {
     }
 
     fun startGameplayMusic(restart: Boolean = false) {
+        pendingGameOverJingleJob?.cancel()
+        pendingGameOverJingleJob = null
         if (!musicEnabled) return
-        stopLobbyMusic(resetToStart = false)
-        runCatching {
-            val mp = ensureBgmPlayer() ?: return
-            mp.setVolume(1.0f, 1.0f)
-            if (restart) {
-                if (mp.isPlaying) mp.pause()
-                mp.seekTo(0)
-            }
-            if (!mp.isPlaying) {
-                mp.start()
+        synchronized(musicLock) {
+            stopLobbyMusicLocked(resetToStart = false)
+            val ok = runCatching {
+                val mp = ensureBgmPlayerLocked() ?: return
+                mp.isLooping = true
+                mp.setVolume(1.0f, 1.0f)
+                if (restart) {
+                    if (mp.isPlaying) mp.pause()
+                    mp.seekTo(0)
+                }
+                if (!mp.isPlaying) {
+                    mp.start()
+                }
+            }.isSuccess
+            if (!ok) {
+                // Recover cleanly with a fresh single instance so BGM never dies or overlaps
+                releaseBgmPlayerLocked()
+                runCatching {
+                    val fresh = ensureBgmPlayerLocked() ?: return
+                    fresh.seekTo(0)
+                    fresh.start()
+                }
             }
         }
     }
 
     fun stopGameplayMusic(resetToStart: Boolean = true) {
+        synchronized(musicLock) {
+            stopGameplayMusicLocked(resetToStart)
+        }
+    }
+
+    private fun stopGameplayMusicLocked(resetToStart: Boolean) {
         runCatching {
             val mp = bgmPlayer ?: return
             if (mp.isPlaying) {
@@ -159,37 +209,62 @@ class DesiAudioEngine(private val context: Context) : GameAudioCallback {
             if (resetToStart) {
                 mp.seekTo(0)
             }
+        }.onFailure {
+            releaseBgmPlayerLocked()
         }
     }
 
-    private fun ensureLobbyPlayer(): MediaPlayer? {
-        if (lobbyPlayer != null) return lobbyPlayer
+    private fun ensureLobbyPlayerLocked(): MediaPlayer? {
+        lobbyPlayer?.let { return it }
         return runCatching {
             val mp = MediaPlayer.create(context.applicationContext, R.raw.bgm_lobby) ?: return@runCatching null
             mp.isLooping = true
             mp.setVolume(0.88f, 0.88f)
+            mp.setOnErrorListener { _, _, _ ->
+                synchronized(musicLock) { releaseLobbyPlayerLocked() }
+                true
+            }
             lobbyPlayer = mp
             mp
         }.getOrNull()
     }
 
     fun startLobbyMusic(restart: Boolean = false) {
+        pendingGameOverJingleJob?.cancel()
+        pendingGameOverJingleJob = null
         if (!musicEnabled) return
-        stopGameplayMusic(resetToStart = false)
-        runCatching {
-            val mp = ensureLobbyPlayer() ?: return
-            mp.setVolume(0.88f, 0.88f)
-            if (restart) {
-                if (mp.isPlaying) mp.pause()
-                mp.seekTo(0)
-            }
-            if (!mp.isPlaying) {
-                mp.start()
+        synchronized(musicLock) {
+            stopGameplayMusicLocked(resetToStart = false)
+            val ok = runCatching {
+                val mp = ensureLobbyPlayerLocked() ?: return
+                mp.isLooping = true
+                mp.setVolume(0.88f, 0.88f)
+                if (restart) {
+                    if (mp.isPlaying) mp.pause()
+                    mp.seekTo(0)
+                }
+                if (!mp.isPlaying) {
+                    mp.start()
+                }
+            }.isSuccess
+            if (!ok) {
+                releaseLobbyPlayerLocked()
+                runCatching {
+                    val fresh = ensureLobbyPlayerLocked() ?: return
+                    fresh.seekTo(0)
+                    fresh.start()
+                }
             }
         }
     }
 
     fun stopLobbyMusic(resetToStart: Boolean = false) {
+        synchronized(musicLock) {
+            stopLobbyMusicLocked(resetToStart)
+        }
+    }
+
+    private fun stopLobbyMusicLocked(resetToStart: Boolean) {
         runCatching {
             val mp = lobbyPlayer ?: return
             if (mp.isPlaying) {
@@ -198,6 +273,8 @@ class DesiAudioEngine(private val context: Context) : GameAudioCallback {
             if (resetToStart) {
                 mp.seekTo(0)
             }
+        }.onFailure {
+            releaseLobbyPlayerLocked()
         }
     }
 
@@ -316,13 +393,15 @@ class DesiAudioEngine(private val context: Context) : GameAudioCallback {
         stopEngineLoop()
         stopGameplayMusic(resetToStart = true)
         runCatching { tts?.stop() }
+        pendingGameOverJingleJob?.cancel()
         if (crashed) {
             playSfx(idCrash, volume = 0.78f, rate = 1.0f)
-            scope.launch {
+            pendingGameOverJingleJob = scope.launch {
                 delay(240L)
                 playSfx(idGameOver, volume = 0.88f, rate = 1.0f)
             }
         } else {
+            pendingGameOverJingleJob = null
             playSfx(idGameOver, volume = 0.88f, rate = 1.0f)
         }
     }
@@ -336,20 +415,18 @@ class DesiAudioEngine(private val context: Context) : GameAudioCallback {
 
     fun release() {
         stopEngineLoop()
-        stopGameplayMusic(resetToStart = true)
-        stopLobbyMusic(resetToStart = true)
+        pendingGameOverJingleJob?.cancel()
+        pendingGameOverJingleJob = null
         scope.cancel()
-        runCatching { bgmLoudnessEnhancer?.release() }
-        runCatching { bgmPlayer?.release() }
-        runCatching { lobbyPlayer?.release() }
+        synchronized(musicLock) {
+            releaseBgmPlayerLocked()
+            releaseLobbyPlayerLocked()
+        }
         runCatching { soundPool?.release() }
         runCatching {
             tts?.stop()
             tts?.shutdown()
         }
-        bgmLoudnessEnhancer = null
-        bgmPlayer = null
-        lobbyPlayer = null
         soundPool = null
         tts = null
     }
