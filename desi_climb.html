@@ -834,7 +834,7 @@
     // Lively default hill-climb power right from Lv 1, scaling strongly with upgrades!
     const torque = 25.5 * (1 + 0.18 * (up.engine - 1));
     const maxSpeed = 12.2 * (1 + 0.15 * (up.engine - 1));
-    const brakePower = 28.5 * (1 + 0.16 * (up.brakes - 1));
+    const brakePower = 18.5 * (1 + 0.26 * (up.brakes - 1));
     const grip = Math.min(0.98, 0.58 + 0.048 * (up.tires - 1));
     const stabGain = 1 + 0.14 * (up.suspension - 1);
 

@@ -430,7 +430,14 @@ class GameFunctionalityTest {
         sim.gasPressed = false
         sim.brakePressed = true
         repeat(30) { sim.stepFrame(1f / 60f, 1080f, 1920f) }
-        assertTrue("Holding BRAKE on ground should visibly dip nose down (angle=${sim.chassisAngle})", sim.chassisAngle < -0.10f)
+        val brakeSample = com.example.game.physics.TerrainSample()
+        sim.terrain.sampleTerrain(sim.chassisX, brakeSample)
+        val groundSlopeAngle = kotlin.math.atan2(-brakeSample.normalX, brakeSample.normalY)
+        val relativeBrakeDip = sim.chassisAngle - groundSlopeAngle
+        assertTrue(
+            "Holding BRAKE on ground should visibly dip nose down relative to slope (rel=$relativeBrakeDip, chassis=${sim.chassisAngle}, slope=$groundSlopeAngle)",
+            relativeBrakeDip < -0.10f
+        )
         sim.brakePressed = false
 
         // Realistic normal hill jump (~2.2m above ground) — Gas must tilt nose UP visibly!

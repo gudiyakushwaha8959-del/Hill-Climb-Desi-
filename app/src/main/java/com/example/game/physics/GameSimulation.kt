@@ -231,7 +231,7 @@ class GameSimulation(
     // Upgraded HCR Car physics parameters: lively punchy power at Lv 1 that scales strongly to Lv 10!
     private val engineTorque: Float = vehicle.baseTorque * (1f + 0.18f * (upgrades.engine - 1))
     private val maxForwardSpeed: Float = vehicle.baseMaxSpeed * (1f + 0.15f * (upgrades.engine - 1))
-    private val brakePowerMultiplier: Float = 1f + 0.16f * (upgrades.brakes - 1)
+    private val brakePowerMultiplier: Float = 0.68f + 0.20f * (upgrades.brakes - 1)
     private val springK: Float = vehicle.baseSpringK * (1f + 0.105f * (upgrades.suspension - 1))
     private val damperC: Float = vehicle.baseDamperC * (1f + 0.14f * (upgrades.suspension - 1))
     private val tireGripBonus: Float = 0.92f + 0.11f * (upgrades.tires - 1)
@@ -486,7 +486,7 @@ class GameSimulation(
             // BRAKE clearly dips the nose down & plants the front wheels on steep crests
             if (brakePressed) {
                 val noseDownAuthority = ((0.50f + angleErr) / 0.50f).coerceIn(0.15f, 1f)
-                torque -= (24.0f * brakePowerMultiplier.coerceAtMost(1.35f)) * noseDownAuthority
+                torque -= (35.0f * brakePowerMultiplier.coerceIn(1.0f, 1.35f)) * noseDownAuthority
                 if (angleErr < -0.52f) {
                     torque += (-0.52f - angleErr) * 24f
                 }
@@ -862,17 +862,17 @@ class GameSimulation(
             }
             if (brakePressed) {
                 if (vTan > 0.35f) {
-                    // High-bite disc braking scaled independently of low stock engine torque
-                    val baseBrakeForce = max(36f, engineTorque) * 2.15f
-                    driveForce -= (baseBrakeForce * brakePowerMultiplier + vTan * 13.5f * brakePowerMultiplier) * surfaceGrip
-                    rpm *= 0.22f
+                    // Softer stock braking at Lv 1 that scales sharply as Power Brakes are upgraded
+                    val baseBrakeForce = max(30f, engineTorque) * 1.85f
+                    driveForce -= (baseBrakeForce * brakePowerMultiplier + vTan * 9.5f * brakePowerMultiplier) * surfaceGrip
+                    rpm *= 0.32f
                 } else {
-                    // Strong hill-hold and controlled reverse power
-                    val revCap = 9.5f * (1f + 0.05f * (upgrades.brakes - 1))
+                    // Controlled hill-hold and reverse power scaling with Brakes upgrade
+                    val revCap = 8.8f * (1f + 0.06f * (upgrades.brakes - 1))
                     val revScale = (1f - (abs(vTan) / revCap).coerceIn(0f, 0.85f))
-                    val baseRevForce = max(28f, engineTorque) * 0.96f
+                    val baseRevForce = max(24f, engineTorque) * 0.86f
                     driveForce -= baseRevForce * brakePowerMultiplier * (0.45f + 0.55f * revScale) * surfaceGrip
-                    rpm -= 5.8f
+                    rpm -= 5.2f
                 }
             }
         }
@@ -890,8 +890,8 @@ class GameSimulation(
             else -> driveForce -= vTan * 0.16f
         }
 
-        // Traction circle clamp proportional to normal load + tire grip (with extra brake-bite authority)
-        val brakeTractionBoost = if (brakePressed && vTan > 0.35f) 1.38f * (1f + 0.06f * (upgrades.brakes - 1)) else 1f
+        // Traction circle clamp proportional to normal load + tire grip (brake bite scales up strongly with upgrades)
+        val brakeTractionBoost = if (brakePressed && vTan > 0.35f) 1.06f + 0.09f * (upgrades.brakes - 1) else 1f
         val maxTraction = max(28f, normalForce * 2.35f) * surfaceGrip * brakeTractionBoost
         driveForce = driveForce.coerceIn(-maxTraction, maxTraction)
 
